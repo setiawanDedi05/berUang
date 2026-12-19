@@ -1,0 +1,40 @@
+# berUang — Keputusan akses workspace
+
+**Disetujui pemilik produk pada 19 Desember 2026** melalui konfirmasi atas rekomendasi 1B, 2A dan 3C. Ketiganya memperjelas [workspace dan privasi](PRD.md#workspace-dan-privasi). [K02–K11](PLAN.md#keputusan-terbuka) tetap terbuka.
+
+## R01
+
+**1B · Pratinjau undangan.** Setelah login dan validasi token, penerima dapat mencocokkan **nama workspace saja** sebelum mengonfirmasi. Jumlah dan identitas anggota, tipe, ID serta data lain tetap tertutup. Pratinjau tidak memakai jatah sekali pakai, mengubah keanggotaan atau memberi akses. Saat konfirmasi, server memeriksa ulang token dan workspace lalu mengaktifkan keanggotaan dan memakai token secara atomik. Batas 24 jam, pembatasan percobaan, pencabutan dan penerbitan ulang tetap berlaku.
+
+## R02
+
+**2A · Alih kepemilikan.** Dalam satu transaksi di workspace bersama, penerima yang merupakan anggota aktif setempat menjadi owner utama. Owner utama sebelumnya tetap aktif sebagai anggota biasa, kehilangan hak admin dan tetap dapat mengelola transaksi bersama. Role owner lain tetap. Keluar memerlukan tindakan terpisah. Dengan demikian, pengalihan tidak memutus akses transaksi atau meninggalkan hak admin pada owner lama.
+
+## K01
+
+**3C · Hak tulis per aksi.** Owner aktif mengendalikan konfigurasi rekening, kalender dan otomatisasi. Anggota tetap dapat mengatur kebutuhan harian bersama. Di workspace pribadi hanya pemilik aktif yang berhak. Setiap baris mengikuti [validasi dan versi RPC](SUPABASE_CONTRACTS.md#operasi-pendukung).
+
+| Aksi | RPC | Hak di workspace bersama | Tugas |
+| --- | --- | --- | --- |
+| Buat atau edit rekening, termasuk label dan limit kredit | `save_account` | Owner aktif | BU-05, BU-23 |
+| Arsip rekening | `archive_account` | Owner aktif | BU-05 |
+| Tentukan periode | `define_period` | Owner aktif | BU-10 |
+| Atur alokasi otomatis | `set_allocation_rules` | Owner aktif | BU-13, BU-14 |
+| Buat atau edit kategori | `save_category` | Semua anggota aktif, termasuk owner | BU-06 |
+| Buat atau edit envelope | `save_budget` | Semua anggota aktif, termasuk owner | BU-11 |
+| Buat atau edit tujuan tabungan | `save_savings_goal` | Semua anggota aktif, termasuk owner | BU-25 |
+| Buat atau edit pengingat | `save_reminder` | Semua anggota aktif, termasuk owner | BU-26 |
+| Tandai notifikasi dibaca | `mark_notification_read` | Anggota aktif untuk inbox sendiri | BU-27 |
+| Ubah preferensi notifikasi | `set_notification_preference` | Anggota aktif untuk preferensi sendiri | BU-27 |
+
+Hak transaksi bersama, alokasi manual, transfer budget, setor dan tarik tabungan serta penutupan periode tetap berlaku bagi anggota aktif sesuai syarat tiap operasi. Pemasukan anggota tetap menjalankan aturan otomatis yang berlaku. Label rekening tidak memberi hak akses. Pengelolaan anggota dan undangan tetap khusus owner.
+
+## Jejak verifikasi
+
+| Keputusan | [Tugas](PLAN.md) | [Kasus P0](TEST_CASES.md#acl-rls-dan-otorisasi) untuk AC2 dan BU-37 |
+| --- | --- | --- |
+| R01 | BU-03 | ACL-04, ACL-10, RACE-08, E2E-01 |
+| R02 | BU-04 | ACL-05, ACL-11, RACE-08, E2E-01 |
+| K01 | Per aksi pada tabel di atas dan kontrol penutupan periode di BU-15 | ACL-12, termasuk pengujian ulang saat varian BU-14 dan BU-23 tersedia |
+
+Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.md#akses-dan-rls), [RPC baca](SUPABASE_CONTRACTS.md#rpc-baca-dan-halaman) dan [mutasi keanggotaan](SUPABASE_CONTRACTS.md#workspace-dan-undangan). Status implementasi dan bukti uji dicatat di [tracker](PROGRESS.md).

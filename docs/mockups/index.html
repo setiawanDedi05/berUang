@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>berUang · Galeri desain MVP</title>
+  <link rel="stylesheet" href="design.css" />
+  <header id="tools">
+    <strong>berUang <small> / Desain MVP</small></strong>
+    <div>
+      <button id="prev" aria-label="Sebelumnya">‹</button>
+      <select id="pages" aria-label="Pilih layar"></select>
+      <button id="next" aria-label="Berikutnya">›</button>
+    </div>
+    <select id="size" aria-label="Ukuran">
+      <option value="auto">Responsif</option>
+      <option value="360">Ponsel · 360</option>
+      <option value="390">Ponsel · 390</option>
+      <option value="768">Tablet · 768</option>
+      <option value="1440">Desktop · 1440</option>
+    </select>
+    <select id="state" aria-label="Kondisi">
+      <option value="">Default</option>
+      <option value="loading">Memuat</option>
+      <option value="empty">Kosong</option>
+      <option value="failed">Gagal</option>
+      <option value="offline">Offline</option>
+      <option value="forbidden">Akses ditolak</option>
+      <option value="done">Berhasil</option>
+    </select>
+    <button id="theme">Gelap</button><button id="mask">Samarkan</button>
+    <button id="focus" title="Tekan Esc untuk kembali" aria-label="Layar penuh, Esc untuk kembali">⛶</button>
+  </header>
+  <div id="canvas">
+    <div id="frame"><div id="art"></div></div>
+  </div>
+  <script src="icons.js"></script>
+  <script src="screens.js"></script>
+  <script src="gallery.js"></script>
+</html>

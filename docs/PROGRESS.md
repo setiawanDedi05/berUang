@@ -1,0 +1,103 @@
+# berUang — Progres implementasi MVP
+
+**Checkpoint BU-01 · 19 Desember 2026**
+
+[BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar) selesai pada workspace kerja saat ini (belum ada commit rilis atau persetujuan deployment). **1 dari 39 tugas selesai**. Satu tugas siap ([BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace)), 27 menunggu dependensi dan 10 memiliki keputusan atau bukti eksternal yang belum terpenuhi.
+
+[R01, R02 dan K01 disetujui](DECISIONS.md). BU-03 dan BU-04 mengikuti aturan undangan dan alih kepemilikan. BU-05, BU-06, BU-10, BU-13 dan BU-25 hingga BU-27 menunggu pendahulu. BU-11 masih memerlukan K02. Pengujian akses direncanakan di [ACL-10 hingga ACL-12](TEST_CASES.md#acl-rls-dan-otorisasi).
+
+**Berikutnya** — [BU-02 Buat dan pilih workspace](PLAN.md#bu-02-buat-dan-pilih-workspace). Gunakan [rencana](PLAN.md) untuk lingkup, prasyarat, kriteria, tes dan rujukan. Tautan setiap ID membuka tugas tersebut.
+
+## Cara memperbarui
+
+- **Siap** berarti semua pendahulu selesai dan keputusan terkait tercatat. **Menunggu** berarti masih ada pendahulu yang belum selesai. **Keputusan** didahulukan bila tugas juga memerlukan [keputusan atau bukti K](PLAN.md#keputusan-terbuka).
+- Tandai satu tugas **Aktif**. Pakai **Terhambat** bila menemui kendala saat bekerja. Isi kendala spesifik, pemilik tindak lanjut jika diketahui dan langkah berikut. Jangan mencatat data finansial, token atau kredensial.
+- Tandai **Selesai** sesudah [syarat selesai](PLAN.md#syarat-selesai-setiap-tugas) dan kriteria tugas lulus. Cantumkan revisi, hasil tes dan tautan bukti yang aman. Catat pengujian yang belum dijalankan. Perbarui status penerus, jumlah, checkpoint serta tugas berikutnya.
+- Status tugas hanya dicatat di sini. Tanda **—** berarti belum ada bukti atau tidak ada keputusan khusus pada kolom tersebut. Gunakan [format checkpoint](PROMPTS.md#checkpoint) saat melanjutkan sesi.
+
+## 1. Masuk dan berbagi workspace
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar) | Masuk, pulihkan sesi dan keluar | Selesai | — | Workspace kerja (`next.config.ts`, `src/features/auth`, `supabase/migrations/202612190001_profiles_and_v_my_profile.sql`, `.github/workflows/ci.yml`). Lulus: `npm run lint`, `npm run typecheck`, `npm test` (4 berkas, 17 tes termasuk batas impor Clean Architecture), `npm run build` (static export 11 rute), `supabase/tests/run_rls_tests.sh` (PostgreSQL 15 lokal untuk `profiles` & `v_my_profile`), dan `npm run test:e2e` (8/8 desktop & mobile Chromium lewat harness HTTP Auth/REST pada `out/`). Belum dijalankan: Google OAuth & SMTP nyata (`BU-38`/`K11`), service worker/instalasi perangkat (`BU-32`/`BU-33`). |
+| [BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace) | Buat dan pilih workspace | Siap | — | — |
+| [BU-03](PLAN.md#bu-03-undang-dan-gabungkan-anggota) | Undang dan gabungkan anggota | Menunggu | — | — |
+| [BU-04](PLAN.md#bu-04-alihkan-kepemilikan-dan-cabut-akses) | Alihkan kepemilikan dan cabut akses | Menunggu | — | — |
+
+## 2. Rekening dan jurnal harian
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-05](PLAN.md#bu-05-buka-rekening-dengan-saldo-awal) | Buka rekening dengan saldo awal | Menunggu | — | — |
+| [BU-06](PLAN.md#bu-06-catat-pemasukan-dan-belanja-tanpa-budget) | Catat pemasukan dan belanja tanpa budget | Menunggu | — | — |
+| [BU-07](PLAN.md#bu-07-transfer-antar-rekening) | Transfer antar rekening | Menunggu | — | — |
+| [BU-08](PLAN.md#bu-08-koreksi-dan-telusuri-transaksi) | Koreksi dan telusuri transaksi | Menunggu | — | — |
+| [BU-09](PLAN.md#bu-09-rekonsiliasi-rekening) | Rekonsiliasi rekening | Menunggu | — | — |
+
+## 3. Budget dan pergantian periode
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-10](PLAN.md#bu-10-atur-periode-bersama) | Atur periode bersama | Menunggu | — | — |
+| [BU-11](PLAN.md#bu-11-alokasikan-dana-ke-envelope) | Alokasikan dana ke envelope | Keputusan | K02 | — |
+| [BU-12](PLAN.md#bu-12-belanjakan-split-dengan-dan-tanpa-envelope) | Belanjakan split dengan dan tanpa envelope | Menunggu | — | — |
+| [BU-13](PLAN.md#bu-13-alokasikan-pemasukan-otomatis) | Alokasikan pemasukan otomatis | Menunggu | — | — |
+| [BU-14](PLAN.md#bu-14-alokasikan-persentase-pemasukan) | Alokasikan persentase pemasukan | Keputusan | K03 | — |
+| [BU-15](PLAN.md#bu-15-tutup-periode-dan-hitung-ulang-histori) | Tutup periode dan hitung ulang histori | Menunggu | — | — |
+| [BU-16](PLAN.md#bu-16-tutup-beberapa-defisit-yang-bersaing) | Tutup beberapa defisit yang bersaing | Keputusan | K04 | — |
+
+## 4. Pendanaan privat dan sinkronisasi
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-17](PLAN.md#bu-17-sinkronkan-aktivitas-dua-anggota) | Sinkronkan aktivitas dua anggota | Menunggu | — | — |
+| [BU-18](PLAN.md#bu-18-ajukan-pendanaan-pribadi) | Ajukan pendanaan pribadi | Menunggu | — | — |
+| [BU-19](PLAN.md#bu-19-setujui-dan-terima-pendanaan-pribadi) | Setujui dan terima pendanaan pribadi | Menunggu | — | — |
+| [BU-20](PLAN.md#bu-20-kembalikan-pendanaan-dari-sisi-pribadi) | Kembalikan pendanaan dari sisi pribadi | Keputusan | K05 | — |
+
+## 5. Utang, tabungan dan tagihan
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-21](PLAN.md#bu-21-catat-dan-lunasi-utang-atau-piutang) | Catat dan lunasi utang atau piutang | Menunggu | — | — |
+| [BU-22](PLAN.md#bu-22-bayar-cicilan-terjadwal) | Bayar cicilan terjadwal | Keputusan | K06 | — |
+| [BU-23](PLAN.md#bu-23-belanja-kredit-dan-lunasi-paylater) | Belanja kredit dan lunasi paylater | Keputusan | K07 | — |
+| [BU-24](PLAN.md#bu-24-kembalikan-belanja-melalui-refund) | Kembalikan belanja melalui refund | Keputusan | K08 | — |
+| [BU-25](PLAN.md#bu-25-setor-dan-tarik-tabungan) | Setor dan tarik tabungan | Menunggu | — | — |
+| [BU-26](PLAN.md#bu-26-buka-catat-dari-tagihan-bulanan) | Buka Catat dari tagihan bulanan | Menunggu | — | — |
+| [BU-27](PLAN.md#bu-27-kelola-inbox-dan-preferensi-sendiri) | Kelola inbox dan preferensi sendiri | Menunggu | — | — |
+
+## 6. Struk, laporan dan PWA
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-28](PLAN.md#bu-28-tinjau-hasil-ocr-sebelum-mencatat) | Tinjau hasil OCR sebelum mencatat | Menunggu | — | — |
+| [BU-29](PLAN.md#bu-29-simpan-atau-hapus-foto-struk-privat) | Simpan atau hapus foto struk privat | Menunggu | — | — |
+| [BU-30](PLAN.md#bu-30-baca-laporan-satu-atau-beberapa-workspace) | Baca laporan satu atau beberapa workspace | Menunggu | — | — |
+| [BU-31](PLAN.md#bu-31-ekspor-laporan-terotorisasi) | Ekspor laporan terotorisasi | Menunggu | — | — |
+| [BU-32](PLAN.md#bu-32-lanjutkan-draf-tanpa-koneksi) | Lanjutkan draf tanpa koneksi | Menunggu | — | — |
+| [BU-33](PLAN.md#bu-33-pasang-pwa-dan-kunci-layar) | Pasang PWA dan kunci layar | Menunggu | — | — |
+| [BU-34](PLAN.md#bu-34-terima-push-tanpa-bocor-data) | Terima push tanpa bocor data | Keputusan | K09 | — |
+| [BU-35](PLAN.md#bu-35-cadangkan-dan-pulihkan-data) | Cadangkan dan pulihkan data | Keputusan | K10 | — |
+
+## 7. Verifikasi dan kesiapan rilis
+
+| ID | Tugas | Status | Keputusan | Bukti atau kendala |
+| --- | --- | --- | --- | --- |
+| [BU-36](PLAN.md#bu-36-buktikan-konsistensi-ledger-dan-laporan) | Buktikan konsistensi ledger dan laporan | Menunggu | — | — |
+| [BU-37](PLAN.md#bu-37-buktikan-privasi-dan-aksesibilitas-lintas-perangkat) | Buktikan privasi dan aksesibilitas lintas perangkat | Menunggu | — | — |
+| [BU-38](PLAN.md#bu-38-verifikasi-kesiapan-operasi-dan-identitas) | Verifikasi kesiapan operasi dan identitas | Keputusan | K11 | — |
+| [BU-39](PLAN.md#bu-39-putuskan-kesiapan-rilis-mvp) | Putuskan kesiapan rilis MVP | Menunggu | — | — |
+
+## Verifikasi rilis
+
+Gunakan [pemetaan AC ke kasus](TEST_STRATEGY.md#jejak-penerimaan), [katalog kasus uji](TEST_CASES.md) dan [format bukti](TEST_STRATEGY.md#pencatatan-hasil-dan-keputusan-rilis) saat mencatat hasil aktual.
+
+| Gate | Cakupan | Hasil awal | Bukti |
+| --- | --- | --- | --- |
+| BU-36 | AC1, AC3, AC4, AC5, AC6 | Belum diuji | — |
+| BU-37 | AC2, AC7, AC8, perangkat, privasi dan aksesibilitas | Belum diuji | — |
+| BU-38 | Aset asli, SMTP, push, kuota dan restore | Belum diverifikasi | — |
+| BU-39 | [Seluruh gate PRD](PRD.md#release-gates) dan CI kandidat rilis | Belum dinilai | — |
+
+Pemetaan [AC ke tugas](PLAN.md#cakupan-acceptance-criteria) menjadi acuan pengumpulan bukti. Status siap rilis tidak memberikan izin deployment.
