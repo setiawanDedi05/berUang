@@ -1,0 +1,18 @@
+export type WorkspaceType = 'personal' | 'shared';
+
+export interface Workspace {
+  id: string;
+  name: string;
+  type: WorkspaceType;
+  role: string;
+  timezone: string;
+  periodRule: { kind: string };
+  version: number;
+  archivedAt: string | null;
+}
+
+export interface CreateWorkspaceInput {
+  name: string;
+  type: WorkspaceType;
+}
+export interface WorkspaceInvite { id: string; token: string; expiresAt: string; }
