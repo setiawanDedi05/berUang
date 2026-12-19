@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/shared';
+import { logAuthDebug } from '@/shared/auth-debug';
 import { AuthDomainError } from '../domain/entities';
 import { parseAuthCallbackUrl, sanitizeNextPath } from '../domain/rules';
 import { useAuth } from './auth-context';
@@ -25,6 +26,12 @@ export function CallbackView() {
 
     const params = parseAuthCallbackUrl(window.location.search, window.location.hash);
     const nextPath = sanitizeNextPath(searchParams.get('next'));
+    logAuthDebug('callback started', {
+      code: params.code ? 'present' : 'missing',
+      tokenHash: params.tokenHash ? 'present' : 'missing',
+      type: params.type ?? 'missing',
+      callbackError: params.error ?? 'none',
+    });
 
     void handleCallback(params)
       .then((restored) => {
@@ -39,6 +46,7 @@ export function CallbackView() {
         setErrorMessage('Tautan tidak menghasilkan sesi yang sah.');
       })
       .catch((error) => {
+        logAuthDebug('callback failed', error);
         if (error instanceof AuthDomainError) {
           setErrorMessage(error.message);
         } else {

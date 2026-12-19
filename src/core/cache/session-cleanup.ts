@@ -8,6 +8,7 @@ export interface SessionCleanupPort {
 }
 
 const THEME_STORAGE_KEY = 'beruang:ui:theme';
+const SUPABASE_AUTH_KEY_PREFIX = 'sb-';
 const draftCheckers = new Set<DraftChecker>();
 
 export function registerDraftChecker(checker: DraftChecker): () => void {
@@ -30,14 +31,18 @@ export function hasRegisteredUnsavedDrafts(): boolean {
   return false;
 }
 
-function clearStorageArea(storage: Storage | undefined, preservedKeys: ReadonlySet<string>): void {
+function clearStorageArea(
+  storage: Storage | undefined,
+  preservedKeys: ReadonlySet<string>,
+  preserveKey?: (key: string) => boolean
+): void {
   if (!storage) {
     return;
   }
   const keysToRemove: string[] = [];
   for (let i = 0; i < storage.length; i += 1) {
     const key = storage.key(i);
-    if (key && !preservedKeys.has(key)) {
+    if (key && !preservedKeys.has(key) && !preserveKey?.(key)) {
       keysToRemove.push(key);
     }
   }
@@ -99,7 +104,11 @@ export function createSessionCleanup(queryClient: QueryClient): SessionCleanupPo
       queryClient.clear();
 
       if (typeof window !== 'undefined') {
-        clearStorageArea(window.localStorage, new Set([THEME_STORAGE_KEY]));
+        clearStorageArea(
+          window.localStorage,
+          new Set([THEME_STORAGE_KEY]),
+          (key) => key.startsWith(SUPABASE_AUTH_KEY_PREFIX)
+        );
         clearStorageArea(window.sessionStorage, new Set());
       }
 
