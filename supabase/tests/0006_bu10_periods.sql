@@ -6,7 +6,6 @@ SELECT set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 DO $$
 DECLARE
   v_count integer;
-  v_period_id uuid;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.v_periods
@@ -15,29 +14,58 @@ BEGIN
     RAISE EXCEPTION 'expected one visible BU-10 period, got %', v_count;
   END IF;
 
+END $$;
+
+INSERT INTO public.workspaces (id, owner_id, type, name)
+VALUES ('55555555-aaaa-4555-8555-555555555555', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'shared', 'BU10 Period Test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.memberships (workspace_id, user_id, role, status)
+VALUES ('55555555-aaaa-4555-8555-555555555555', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'owner', 'active')
+ON CONFLICT (workspace_id, user_id) DO NOTHING;
+
+DO $$
+DECLARE
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_period_id uuid;
+BEGIN
+  INSERT INTO public.periods (workspace_id, start_date, end_date)
+  VALUES ('55555555-aaaa-4555-8555-555555555555', v_today - 60, v_today - 31);
+
   SELECT period_id INTO v_period_id
   FROM public.define_period(jsonb_build_object(
-    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
-    'start_date', '2027-01-01',
-    'end_date', '2027-01-31'
+    'workspace_id', '55555555-aaaa-4555-8555-555555555555',
+    'start_date', (v_today - 30)::text,
+    'end_date', (v_today - 1)::text
   ));
-  IF v_period_id IS NULL THEN RAISE EXCEPTION 'period was not created'; END IF;
+  IF v_period_id IS NULL THEN RAISE EXCEPTION 'period after end date was not created'; END IF;
 
   PERFORM public.define_period(jsonb_build_object(
-    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
-    'start_date', '2027-01-31',
-    'end_date', '2027-02-28'
+    'workspace_id', '55555555-aaaa-4555-8555-555555555555',
+    'start_date', (v_today - 30)::text,
+    'end_date', (v_today - 1)::text
   ));
   RAISE EXCEPTION 'one-day overlap was accepted';
 EXCEPTION WHEN OTHERS THEN
   IF SQLERRM <> 'PERIOD_OVERLAP' THEN RAISE; END IF;
 END $$;
 
-SELECT * FROM public.define_period(jsonb_build_object(
-  'workspace_id', '11111111-aaaa-4111-8111-111111111111',
-  'start_date', '2028-02-01',
-  'end_date', '2028-02-29'
-));
+DO $$
+DECLARE
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+BEGIN
+  INSERT INTO public.periods (workspace_id, start_date, end_date)
+  VALUES ('55555555-aaaa-4555-8555-555555555555', v_today, v_today + 30);
+
+  PERFORM public.define_period(jsonb_build_object(
+    'workspace_id', '55555555-aaaa-4555-8555-555555555555',
+    'start_date', (v_today + 31)::text,
+    'end_date', (v_today + 60)::text
+  ));
+  RAISE EXCEPTION 'active period accepted a next period';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'PERIOD_ACTIVE' THEN RAISE; END IF;
+END $$;
 
 SELECT * FROM public.post_transaction(jsonb_build_object(
   'workspace_id', '11111111-aaaa-4111-8111-111111111111',

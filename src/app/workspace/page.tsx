@@ -3,7 +3,16 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, CalendarDays, MoreVertical, Pencil, Plus, RefreshCw } from 'lucide-react';
+import {
+  Archive,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  MoreVertical,
+  Pencil,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { Card, AppShell, DateRangePicker, Dialog, Input, LoadingState, Select, Button, Toast } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { createAccountService, type Account } from '@/features/account';
@@ -55,12 +64,14 @@ function WorkspaceDetail() {
   const [periodLabel, setPeriodLabel] = useState<string | null>(null);
   const [periods, setPeriods] = useState<Period[]>([]);
   const [periodFormOpen, setPeriodFormOpen] = useState(false);
+  const [periodDetail, setPeriodDetail] = useState<Period | null>(null);
   const [periodStartDate, setPeriodStartDate] = useState('');
   const [periodEndDate, setPeriodEndDate] = useState('');
   const [periodSaving, setPeriodSaving] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionPage, setTransactionPage] = useState(1);
   const [transactionDetail, setTransactionDetail] = useState<Transaction | null>(null);
   const [transactionDetailLoading, setTransactionDetailLoading] = useState(false);
   const [transactionToReverse, setTransactionToReverse] = useState<Transaction | null>(null);
@@ -87,6 +98,15 @@ function WorkspaceDetail() {
         item.accountIds.some((accountId) => accountIds.has(accountId)),
     );
   }, [activeAccounts, transactions]);
+  const transactionPageSize = 10;
+  const transactionPageCount = Math.max(
+    1,
+    Math.ceil(visibleTransactions.length / transactionPageSize),
+  );
+  const paginatedTransactions = visibleTransactions.slice(
+    (transactionPage - 1) * transactionPageSize,
+    transactionPage * transactionPageSize,
+  );
 
   function formatTransactionAmount(value: number): string {
     return `Rp ${value.toLocaleString('id-ID')}`;
@@ -141,6 +161,8 @@ function WorkspaceDetail() {
       return 'Data rekening tidak valid atau rekening sudah tidak tersedia.';
     if (message.includes('PERIOD_OVERLAP'))
       return 'Rentang periode bertabrakan dengan periode yang sudah ada. Pilih tanggal lain.';
+    if (message.includes('PERIOD_ACTIVE'))
+      return 'Periode saat ini belum berakhir. Atur periode baru setelah tanggal selesai terlewati.';
     if (message.includes('STALE_VERSION'))
       return 'Data sudah berubah. Muat ulang halaman lalu coba lagi.';
     if (message.includes('network') || message.includes('fetch'))
@@ -156,6 +178,17 @@ function WorkspaceDetail() {
     if (message.includes('INVALID_REQUEST'))
       return 'Aksi tidak dapat dilakukan pada workspace ini.';
     return 'Aksi workspace gagal. Coba lagi beberapa saat kemudian.';
+  }
+
+  function localDateInTimezone(timezone: string): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
   }
 
   useEffect(() => {
@@ -193,10 +226,12 @@ function WorkspaceDetail() {
   useEffect(() => {
     if (!workspace?.id) {
       setTransactions([]);
+      setTransactionPage(1);
       setTransactionsLoading(false);
       return;
     }
     setTransactions([]);
+    setTransactionPage(1);
     setTransactionDetail(null);
     setTransactionsLoading(true);
     void createTransactionService(getSupabaseBrowserClient)
@@ -209,11 +244,20 @@ function WorkspaceDetail() {
   useEffect(() => {
     if (!workspace?.id) return;
     setPeriodLabel(null);
+    setPeriods([]);
+    setPeriodStartDate('');
+    setPeriodEndDate('');
     void createPeriodService(getSupabaseBrowserClient)
       .list(workspace.id)
       .then((periods) => {
         setPeriods(periods);
-        const current = periods.find((period) => period.status === 'open');
+        const today = localDateInTimezone(workspace.timezone);
+        const current = periods.find(
+          (period) =>
+            period.status === 'open' &&
+            period.startDate <= today &&
+            period.endDate >= today,
+        );
         if (current) {
           setPeriodLabel(`${current.startDate} – ${current.endDate}`);
           setPeriodStartDate(current.startDate);
@@ -221,7 +265,7 @@ function WorkspaceDetail() {
         }
       })
       .catch((cause) => setErrorToast(humanizeError(cause, 'Periode gagal dimuat.')));
-  }, [workspace?.id]);
+  }, [workspace?.id, workspace?.timezone]);
 
   function closeAccountForm() {
     setShowCreate(false);
@@ -241,7 +285,10 @@ function WorkspaceDetail() {
     if (!workspace?.id) return Promise.resolve();
     return createTransactionService(getSupabaseBrowserClient)
       .list(workspace.id)
-      .then(setTransactions);
+      .then((nextTransactions) => {
+        setTransactions(nextTransactions);
+        setTransactionPage(1);
+      });
   }
 
   function reloadPeriods() {
@@ -250,10 +297,22 @@ function WorkspaceDetail() {
       .list(workspace.id)
       .then((nextPeriods) => {
         setPeriods(nextPeriods);
-        const current = nextPeriods.find((period) => period.status === 'open');
+        const today = localDateInTimezone(workspace.timezone);
+        const current = nextPeriods.find(
+          (period) =>
+            period.status === 'open' &&
+            period.startDate <= today &&
+            period.endDate >= today,
+        );
         setPeriodLabel(current ? `${current.startDate} – ${current.endDate}` : null);
       });
   }
+
+  const latestPeriod = periods[0] ?? null;
+  const periodDisplayLabel = periodLabel ?? (latestPeriod
+    ? `${latestPeriod.startDate} – ${latestPeriod.endDate}`
+    : null);
+  const periodToday = workspace ? localDateInTimezone(workspace.timezone) : null;
 
   return (
     <RequireAuth>
@@ -360,9 +419,9 @@ function WorkspaceDetail() {
               </div>
               <div>
                 <p className="text-[12px] text-[var(--sub)]">
-                  {periodLabel ? 'Periode aktif' : 'Periode workspace'}
+                  {periodLabel ? 'Periode aktif' : latestPeriod ? 'Periode tersimpan' : 'Periode workspace'}
                 </p>
-                <p className="text-[14px] font-semibold">{periodLabel ?? 'Belum diatur'}</p>
+                <p className="text-[14px] font-semibold">{periodDisplayLabel ?? 'Belum diatur'}</p>
               </div>
               {workspace?.role === 'owner' && !workspace.archivedAt && !periodLabel ? (
                 <Button
@@ -513,7 +572,7 @@ function WorkspaceDetail() {
               <p className="mt-3 text-sm text-muted-foreground">Belum ada transaksi.</p>
             ) : (
               <div className="mt-3 flex flex-col gap-1">
-                {visibleTransactions.map((transaction) => (
+                {paginatedTransactions.map((transaction) => (
                   <Button
                     key={transaction.id}
                     type="button"
@@ -550,6 +609,35 @@ function WorkspaceDetail() {
                     </b>
                   </Button>
                 ))}
+                {transactionPageCount > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      aria-label="Histori transaksi sebelumnya"
+                      disabled={transactionPage === 1}
+                      onClick={() => setTransactionPage((page) => Math.max(1, page - 1))}
+                    >
+                      <ArrowLeft aria-hidden="true" />
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      Halaman {transactionPage} dari {transactionPageCount}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      aria-label="Histori transaksi berikutnya"
+                      disabled={transactionPage === transactionPageCount}
+                      onClick={() =>
+                        setTransactionPage((page) => Math.min(transactionPageCount, page + 1))
+                      }
+                    >
+                      <ArrowRight aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
           </Card>
@@ -1009,6 +1097,31 @@ function WorkspaceDetail() {
               </Button>
             </div>
           </Dialog>
+          <Dialog
+            open={periodDetail !== null}
+            onClose={() => setPeriodDetail(null)}
+            title="Detail periode"
+          >
+            {periodDetail ? (
+              <div className="flex flex-col gap-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Tanggal mulai</span>
+                  <span>{periodDetail.startDate}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Tanggal selesai</span>
+                  <span>{periodDetail.endDate}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Versi</span>
+                  <span>{periodDetail.version}</span>
+                </div>
+                <p className="pt-2 text-xs text-muted-foreground">
+                  Periode hanya dapat dilihat dan tidak dapat diedit.
+                </p>
+              </div>
+            ) : null}
+          </Dialog>
           {periodLabel ? (
           <Card>
             <h2 className="text-[18px] font-semibold">Anggota workspace</h2>
@@ -1047,6 +1160,42 @@ function WorkspaceDetail() {
               </p>
             )}
           </Card>
+          ) : null}
+          {periods.length > 0 ? (
+            <Card>
+              <h2 className="text-[18px] font-semibold">Daftar periode</h2>
+              <div className="mt-3 divide-y divide-border">
+                {periods.map((period) => {
+                  const status =
+                    periodToday && period.startDate > periodToday
+                      ? 'Akan datang'
+                      : periodToday && period.endDate < periodToday
+                        ? 'Selesai'
+                        : 'Berjalan';
+                  return (
+                    <div
+                      key={period.id}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {period.startDate} – {period.endDate}
+                        </p>
+                        <p className="text-[12px] text-muted-foreground">{status} · Read-only</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPeriodDetail(period)}
+                      >
+                        Lihat detail
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
           ) : null}
         </div>
       </AppShell>

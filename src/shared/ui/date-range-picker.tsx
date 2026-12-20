@@ -20,21 +20,30 @@ export function DateRangePicker({
   onChange: (range: { startDate: string; endDate: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [draftRange, setDraftRange] = useState<DateRange | undefined>();
   const trigger = useId();
   const from = parseISO(startDate);
   const to = parseISO(endDate);
   const validFrom = startDate && isValid(from) ? from : undefined;
   const validTo = endDate && isValid(to) ? to : undefined;
-  const selected: DateRange | undefined = validFrom
+  const selected: DateRange | undefined = draftRange ?? (validFrom
     ? { from: validFrom, to: validTo }
-    : undefined;
+    : undefined);
 
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-sm font-medium" htmlFor={trigger}>
         {label}
       </label>
-      <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Root
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            setDraftRange(validFrom ? { from: validFrom, to: validTo } : undefined);
+          }
+          setOpen(nextOpen);
+        }}
+      >
         <Popover.Trigger asChild>
           <Button
             id={trigger}
@@ -57,17 +66,23 @@ export function DateRangePicker({
           >
             <DayPicker
               mode="range"
+              min={1}
               autoFocus
               locale={id}
               selected={selected}
               defaultMonth={validFrom ?? new Date()}
               onSelect={(range) => {
                 if (!range?.from) return;
+                const completeRange =
+                  range.to && range.to.getTime() > range.from.getTime()
+                    ? { from: range.from, to: range.to }
+                    : { from: range.from, to: undefined };
+                setDraftRange(completeRange);
                 onChange({
                   startDate: format(range.from, 'yyyy-MM-dd'),
-                  endDate: range.to ? format(range.to, 'yyyy-MM-dd') : '',
+                  endDate: completeRange.to ? format(completeRange.to, 'yyyy-MM-dd') : '',
                 });
-                if (range.to) setOpen(false);
+                if (completeRange.to) setOpen(false);
               }}
               components={{
                 Chevron: ({ orientation }) =>
@@ -90,6 +105,7 @@ export function DateRangePicker({
                 range_start: '[&>button]:rounded-l-lg [&>button]:bg-primary [&>button]:text-primary-foreground',
                 range_middle: '[&>button]:bg-primary/15',
                 range_end: '[&>button]:rounded-r-lg [&>button]:bg-primary [&>button]:text-primary-foreground',
+                selected: '[&>button]:bg-primary [&>button]:text-primary-foreground',
                 today: 'font-bold underline underline-offset-4',
               }}
             />
