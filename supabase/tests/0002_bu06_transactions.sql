@@ -18,6 +18,10 @@ VALUES
   ('11111111-aaaa-4111-8111-111111111111', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'member', 'active')
 ON CONFLICT (workspace_id, user_id) DO NOTHING;
 
+INSERT INTO public.periods (workspace_id, start_date, end_date)
+VALUES ('11111111-aaaa-4111-8111-111111111111', '2026-12-01', '2026-12-31')
+ON CONFLICT (workspace_id, start_date, end_date) DO NOTHING;
+
 INSERT INTO public.accounts (id, workspace_id, name, type)
 VALUES
   ('22222222-aaaa-4222-8222-222222222222', '11111111-aaaa-4111-8111-111111111111', 'Kas utama', 'cash'),
