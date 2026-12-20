@@ -1,6 +1,6 @@
 # berUang — Keputusan akses workspace
 
-**Disetujui pemilik produk pada 19 Desember 2026** melalui konfirmasi atas rekomendasi 1B, 2A dan 3C. Ketiganya memperjelas [workspace dan privasi](PRD.md#workspace-dan-privasi). [K02–K11](PLAN.md#keputusan-terbuka) tetap terbuka.
+**Disetujui pemilik produk pada 19 Desember 2026** melalui konfirmasi atas rekomendasi 1B, 2A dan 3C. Ketiganya memperjelas [workspace dan privasi](PRD.md#workspace-dan-privasi). Lihat [K02](#k02) untuk cakupan kas BU-11 dan [K03–K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
 
 ## R01
 
@@ -28,6 +28,10 @@
 | Ubah preferensi notifikasi | `set_notification_preference` | Anggota aktif untuk preferensi sendiri | BU-27 |
 
 Hak transaksi bersama, alokasi manual, transfer budget, setor dan tarik tabungan serta penutupan periode tetap berlaku bagi anggota aktif sesuai syarat tiap operasi. Pemasukan anggota tetap menjalankan aturan otomatis yang berlaku. Label rekening tidak memberi hak akses. Pengelolaan anggota dan undangan tetap khusus owner.
+
+## K02
+
+Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk alokasi dan Total saldo di Beranda mencakup rekening aktif `cash`, `bank` dan `e_wallet`. Kecualikan kredit, rekening arsip, piutang dan akun lawan. Untuk menghitung dana bebas dan defisit, ikuti [B1–B2](DATABASE.md#budget-dan-periode). Verifikasi dengan [HOME-03](TEST_CASES.md#home-beranda).
 
 ## Jejak verifikasi
 

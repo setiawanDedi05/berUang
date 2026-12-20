@@ -64,16 +64,16 @@ Pilih kolom yang tercantum. Tambahkan `workspace_id` pada semua baris berlingkup
 
 ### RPC baca dan halaman
 
-`W` berarti `workspace_id` wajib di `p_request`. `D` berarti kedua tanggal rentang wajib. `L` menambahkan `limit?` 1–100 (default 25) dan `cursor?`. Baris L menghasilkan halaman. `next_cursor` null menandai akhir. Cursor opak terikat pengguna, ruang lingkup, filter dan urutan. Tolak cursor yang berubah atau tidak sesuai. Periksa ulang hak di **setiap** halaman. Urutan standar berdasarkan ID menaik, kecuali riwayat transaksi menurut tanggal efektif, urutan efektif dan root ID menurun, serta aktivitas menurut waktu dan ID menurun. Mulai ulang daftar saat data berubah. Pagination interaktif tidak menjamin snapshot lintas request.
+`W` berarti `workspace_id` wajib di `p_request`. `D` berarti kedua tanggal rentang wajib. `L` menambahkan `limit?` 1–100 (default 25) dan `cursor?`. Baris L menghasilkan halaman. `next_cursor` null menandai akhir. Cursor opak terikat pengguna, ruang lingkup, filter dan urutan. Tolak cursor yang berubah atau tidak sesuai. Periksa ulang hak di **setiap** halaman. Urutan standar berdasarkan ID menaik, kecuali riwayat transaksi menurut tanggal efektif, waktu pencatatan dan root ID menurun, serta aktivitas menurut waktu dan ID menurun. Mulai ulang daftar saat data berubah. Pagination interaktif tidak menjamin snapshot lintas request.
 
 | RPC | Hak | Filter | Hasil detail atau satu item L |
 | --- | --- | --- | --- |
 | `preview_invite` | I | `token`, tanpa W | `{workspace_name}` saja, tanpa ID, tipe, jumlah atau daftar anggota maupun metadata lain |
 | `get_dashboard` | M | W, `period_id` | `period_id, cash, income, expense, unallocated, deficit, savings, net_worth, as_of`. Agregat dalam satu snapshot |
 | `list_accounts` | M | W, L, `include_archived?` | `account_id, name, type, owner_label?, balance, credit_limit?, account_version, archived_at?`. Tanpa akun lawan |
-| `list_transactions` | M | W, D, L, `account_id?, category_id?, budget_id?, member_id?, type?, search?` | `transaction_id, root_id, version, effective_date, type, amount?, status, member_id?`. Satu versi bisnis aktif per root. Funding mengikuti proyeksi khusus di bawah |
+| `list_transactions` | M | W, L, `period_id?, budget_id?, type?, before_date?, before_created_at?, before_transaction_id?` | `transaction_id, root_id, version, effective_date, created_at, period_id, type, amount, signed_amount, status, member_id?, splits[]`. Terapkan filter ruang, periode, budget dan jenis sebelum limit. Urut menurun menurut tanggal, waktu pencatatan dan ID; ketiganya membentuk cursor stabil halaman berikut. Satu versi bisnis aktif per root |
 | `get_transaction` | M | W, `root_id` | Semua field ringkasan transaksi untuk versi terakhir termasuk status dibalik, `account_ids[], splits[], note?, reason?, receipt_ids[], revisions[]`. Tiap revisi berisi `transaction_id, version, action, occurred_at`. Funding hanya proyeksi lokal |
-| `get_budget_overview` | M | W, `period_id` | `period_id, version, eligible_cash, savings, unallocated, available, deficit, budgets[]`. Tiap envelope memuat `budget_id, name, category_id, rollover_rule, opening, allocated, spent, balance` |
+| `get_budget_overview` | M | W, `period_id` | `period_id, version, eligible_cash, savings, unallocated, available, deficit, budgets[]`. Tiap envelope memuat `budget_id, name, category_id?, rollover_rule, opening, allocated, spent, balance` |
 | `get_allocation_rules` | M | W | `rule_set_version, rules[]` berurutan dengan `budget_id, kind, value, priority`. `kind=amount` memakai IDR, `kind=percentage` memakai `{numerator, scale}` dalam string integer dengan skala positif |
 | `preview_close_period` | M | W, `period_id` | `period_id, version, next_period_id, unallocated, results[]`. Tiap hasil berisi `budget_id, carry, reset, covered_deficit, remaining_deficit`. Pratinjau tidak mengunci hasil untuk commit |
 | `list_debts` | M | W, L, `kind?` | `debt_id, kind, contact, principal, outstanding, next_due_date?` |
@@ -119,7 +119,7 @@ Metadata berikut berada langsung di `p_request`. Kolom **Payload** pada tabel be
 
 | RPC | Hak dan metadata | Payload | Validasi dan efek | Hasil |
 | --- | --- | --- | --- | --- |
-| `create_workspace` | U, W | `name, type, timezone?, period_rule?` | `personal` atau `shared`, zona valid. `period_rule` berupa `{kind}` dengan default `monthly`. Untuk `custom`, tambahkan `start_date, end_date` eksplisit tanpa overlap. Buat workspace dan owner aktif bersama | `workspace_id, workspace_version, my_role` |
+| `ensure_primary_workspace` | U | `name?` | Secara atomik membuat ruang keuangan utama bila akun belum memiliki owner workspace. Jika sudah ada, mengembalikan workspace yang sama. Tidak menyentuh `auth.users` | `workspace_id, workspace_version, my_role` |
 | `create_invite` | O + S, W | `replace_invite_id?` | Token acak, hash saja di penyimpanan, berlaku 24 jam. Bila mengganti, wajib V dan cabut undangan lama yang masih berlaku di commit yang sama | `invite_id, expires_at, workspace_version, token` sekali |
 | `accept_invite` | I, tanpa W | `token` | Server mencari scope lewat hash. Batasi percobaan. Setelah lock, periksa ulang workspace bersama aktif, belum dipakai, tidak dicabut dan belum kedaluwarsa. Konsumsi dan aktifkan membership bersama, tanpa memilih role | `workspace_id, workspace_version, my_role` |
 | `revoke_invite` | O + S, W V | `invite_id` | Harus milik workspace dan belum dipakai. Tidak boleh menjadi terpakai sekaligus dicabut | `invite_id, revoked_at, workspace_version` |
@@ -136,7 +136,7 @@ Gunakan 401 `UNAUTHENTICATED` tanpa sesi, 400 `INVALID_REQUEST` untuk struktur s
 
 ### Jurnal dan koreksi
 
-`split` memuat `category_id, budget_id, amount`. Pilihan tanpa budget wajib mengirim `budget_id: null`. Untuk nilai yang dikategorikan, kirim sedikitnya satu split, termasuk ketika hanya ada satu kategori. Cek jumlah persis, tiap bagian positif dan pasangan budget/kategori sesuai. `INVALID_SPLIT` untuk kesalahan bagian yang boleh dilihat. ID asing ditangani seperti ID tak dikenal. Server menyusun entri lawan dan menerapkan [J1–J5](DATABASE.md#jurnal-dan-koreksi).
+`split` memuat `category_id, budget_id, item_name?, amount`. Pilihan tanpa budget wajib mengirim `budget_id: null`. Pemasukan memakai kategori sumber. Pengeluaran berbudget memakai `budget_id` dan boleh mengirim `category_id: null`; satu budget boleh dipilih pada beberapa baris terpisah. `item_name` opsional untuk kompatibilitas klien lama, maksimal 120 karakter saat diberikan. Validasi tiap referensi di ruang transaksi. Setiap bagian harus positif dan jumlahnya sama persis dengan total. Catat dampak tiap bagian berbudget pada `budget_entries` bersama posting rekening. `INVALID_SPLIT` untuk kesalahan bagian yang boleh dilihat. ID asing ditangani seperti ID tak dikenal. Server menyusun entri lawan dan menerapkan [J1–J5](DATABASE.md#jurnal-dan-koreksi).
 
 | RPC | Hak dan metadata | Payload | Validasi dan efek | Hasil |
 | --- | --- | --- | --- | --- |
@@ -183,7 +183,7 @@ Tanggal kedua sisi diturunkan dari satu waktu kejadian server sesuai zona masing
 | `save_account` | O, W | `account_id?, name, type, owner_label?, credit_limit?`. V akun saat edit. Tipe `cash`, `bank`, `e_wallet` atau `credit`. Limit positif wajib hanya untuk kredit. Tolak perubahan tipe yang mengubah makna histori. Saldo awal lewat jurnal | `account_id, account_version` |
 | `archive_account` | O, W V akun | `account_id`. Hentikan posting baru tanpa menghapus saldo | `account_id, account_version, archived_at` |
 | `save_category` | M, W | `category_id?, name`. V workspace saat edit. Nama wajib | `category_id, workspace_version` |
-| `save_budget` | M, W | `budget_id?, name, category_id, rollover_rule`. V workspace saat edit. Satu kategori lokal, `carry` atau `reset`, pertahankan versi historis | `budget_id, workspace_version` |
+| `save_budget` | M, W | `budget_id?, name, category_id?, rollover_rule`. V workspace saat edit. Kategori opsional, `carry` atau `reset`, pertahankan versi historis | `budget_id, workspace_version` |
 | `define_period` | O, W V workspace | `start_date, end_date`. Kalender lokal tanpa overlap. Jangan menggeser periode lama | `period_id, version, workspace_version` |
 | `set_allocation_rules` | O, W V kumpulan aturan | `rules[]` sesuai query. Simpan versi baru. Tolak aturan yang bergantung pada keputusan terbuka | `rule_set_version` |
 | `save_savings_goal` | M, W | `goal_id?, name, target_amount, target_date?`. V workspace saat edit. Target positif, tanpa setoran implisit | `goal_id, workspace_version` |
@@ -209,7 +209,7 @@ Ikuti [T1–T2](DATABASE.md#transaksi-rpc-dan-konkurensi). Key adalah identitas 
 
 | Kasus khusus | Perilaku yang harus dipertahankan |
 | --- | --- |
-| Buat workspace | UUID calon workspace stabil. Persaingan UUID diselesaikan oleh keunikan. Hanya pembuat yang masih berhak dapat mengulang hasilnya |
+| `ensure_primary_workspace` | Kunci per pengguna terautentikasi. Dua sesi bersamaan memperoleh ID ruang utama yang sama dan hanya satu membership owner. |
 | Buat dan terima undangan | Retry pembuatan hanya mengembalikan `invite_id, workspace_version`. Jika token hilang, lakukan penerbitan ulang eksplisit dengan key baru. Untuk join, hash token menentukan W. Retry sukses hanya bagi pemakai semula yang masih aktif, tanpa memakai token lagi |
 | Alih kepemilikan | Periksa O + S sebelum replay. Bila pelaku kehilangan role owner setelah commit, kembalikan `FORBIDDEN` meski key sama. Muat ulang `v_my_workspaces` dan `v_members`. Retry yang masih berhak hanya menerima identitas dan versi awal |
 | Keluar atau mencabut akses sendiri | Tanda sukses pertama terbatas. Setelah akses hilang, retry tidak mengungkap histori. Perbarui daftar workspace dari sesi |
@@ -375,7 +375,7 @@ Respons 422 pada perintah baru dengan total split kurang satu rupiah. Mengubah i
 
 Ikuti [keputusan yang masih terbuka](DATABASE.md#keputusan-yang-masih-terbuka). Tahan hanya tindakan yang memerlukan aturan tersebut. Jangan menerbitkan varian tulis yang belum disepakati. Bila varian masuk ke RPC yang tersedia, tolak tanpa efek.
 
-- Perhitungan dana tersedia memerlukan cakupan rekening eligible. Alokasi persentase memerlukan basis, pembulatan dan aturan prioritas. Penutupan beberapa defisit dengan kapasitas terbatas memerlukan urutan penyelesaian.
+- Perhitungan dana tersedia mengikuti [K02](DECISIONS.md#k02). Alokasi persentase memerlukan basis, pembulatan dan aturan prioritas. Penutupan beberapa defisit dengan kapasitas terbatas memerlukan urutan penyelesaian.
 - Pengakuan budget/kategori kredit dan paylater, utang awal, biaya nonnol, aturan pembagian cicilan serta kelebihan bayar belum ditentukan. Kontrak tidak menciptakan default biaya.
 - `refund` dan `refund_of_id` dicadangkan hingga batas kumulatif, tautan asal, split dan periode ditentukan. Jangan meniru refund sebagai income.
 - Pengajuan privat tidak memakai TTL undangan. Belum ada aksi cancel, reject atau expiry yang disetujui. `return_private_funding` mencatat bentuk kontrak, belum dapat dieksekusi sampai aturan nominal dan tujuan budget keluarga ditentukan.
