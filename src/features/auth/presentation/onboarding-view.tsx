@@ -220,6 +220,7 @@ export function OnboardingView() {
                       setShowCreate(false);
                       setName('');
                       setCreateError(null);
+                      setWorkspacePage(1);
                     })
                     .catch((cause) =>
                       setCreateError(

@@ -70,7 +70,7 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
     reload,
     async create(name, type) {
       const created = await service.create({ name, type });
-      setWorkspaces((current) => [...current, created]);
+      setWorkspaces((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       setActiveId(created.id);
       window.localStorage.setItem(ACTIVE_KEY, created.id);
       return created;
