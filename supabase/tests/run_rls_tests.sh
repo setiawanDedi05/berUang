@@ -19,8 +19,11 @@ cleanup() {
 trap cleanup EXIT
 
 "$PG_BIN_DIR/initdb" -D "$TMP_PG_DIR/data" -U postgres --auth=trust >/dev/null
-"$PG_BIN_DIR/pg_ctl" -D "$TMP_PG_DIR/data" -l "$TMP_PG_DIR/postgres.log" \
-  -o "-p $PGPORT -k $TMP_PG_DIR" start >/dev/null
+if ! "$PG_BIN_DIR/pg_ctl" -D "$TMP_PG_DIR/data" -l "$TMP_PG_DIR/postgres.log" \
+  -o "-p $PGPORT -k $TMP_PG_DIR" start >/dev/null; then
+  cat "$TMP_PG_DIR/postgres.log" >&2
+  exit 1
+fi
 
 "$PG_BIN_DIR/createdb" -h "$TMP_PG_DIR" -p "$PGPORT" -U postgres beruang_test
 "$PG_BIN_DIR/psql" -h "$TMP_PG_DIR" -p "$PGPORT" -U postgres -d beruang_test \

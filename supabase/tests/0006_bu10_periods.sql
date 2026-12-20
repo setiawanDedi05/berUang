@@ -67,6 +67,12 @@ EXCEPTION WHEN OTHERS THEN
   IF SQLERRM <> 'PERIOD_ACTIVE' THEN RAISE; END IF;
 END $$;
 
+-- A future coverage fixture lets the posting test exercise an assigned period
+-- without changing the current period-creation rule.
+INSERT INTO public.periods (workspace_id, start_date, end_date)
+VALUES ('11111111-aaaa-4111-8111-111111111111', '2027-01-01', '2027-02-28')
+ON CONFLICT (workspace_id, start_date, end_date) DO NOTHING;
+
 SELECT * FROM public.post_transaction(jsonb_build_object(
   'workspace_id', '11111111-aaaa-4111-8111-111111111111',
   'account_id', '22222222-aaaa-4222-8222-222222222222',

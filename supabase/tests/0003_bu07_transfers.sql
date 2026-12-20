@@ -28,7 +28,7 @@ BEGIN
   SELECT coalesce(sum(le.amount_signed), 0)::bigint INTO v_destination
   FROM public.ledger_entries AS le
   WHERE le.account_id = '33333333-aaaa-4333-8333-333333333333';
-  IF v_source <> 40 OR v_destination <> 130 THEN
+  IF v_source <> 41 OR v_destination <> 30 THEN
     RAISE EXCEPTION 'transfer balances mismatch: % / %', v_source, v_destination;
   END IF;
 
@@ -65,7 +65,7 @@ BEGIN
     'workspace_id', '11111111-aaaa-4111-8111-111111111111',
     'source_account_id', '22222222-aaaa-4222-8222-222222222222',
     'destination_account_id', '33333333-aaaa-4333-8333-333333333333',
-    'amount', '41', 'effective_date', '2026-12-20',
+    'amount', '42', 'effective_date', '2026-12-20',
     'idempotency_key', 'bu07-insufficient'
   ));
   RAISE EXCEPTION 'insufficient transfer was accepted';
@@ -97,7 +97,7 @@ EXCEPTION WHEN OTHERS THEN
   IF SQLERRM <> 'INVALID_REQUEST' THEN RAISE; END IF;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub', 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx', false);
+SELECT set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', false);
 DO $$
 BEGIN
   PERFORM public.transfer_accounts(jsonb_build_object(
