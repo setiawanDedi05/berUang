@@ -1,7 +1,8 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { cn } from '../lib/utils';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  label: string;
+  label?: string;
   error?: string;
   hint?: string;
   endAdornment?: ReactNode;
@@ -9,7 +10,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { label, error, hint, endAdornment, id, className = '', ...rest },
-  ref
+  ref,
 ) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -21,21 +22,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={inputId}
-        className="text-[14px] font-medium text-[var(--ink)]"
-      >
-        {label}
-      </label>
+      {label ? (
+        <label htmlFor={inputId} className="text-[14px] font-medium text-[var(--ink)]">
+          {label}
+        </label>
+      ) : null}
       <div className="relative flex items-center">
         <input
           ref={ref}
           id={inputId}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className={`min-h-[44px] w-full rounded-[12px] border bg-[var(--paper)] px-3.5 py-2.5 text-[16px] text-[var(--ink)] placeholder:text-[var(--sub)] ${
-            error ? 'border-[var(--err)]' : 'border-[var(--field)]'
-          } ${endAdornment ? 'pr-12' : ''} ${className}`}
+          data-slot="input"
+          className={cn('field-control', endAdornment && 'pr-12', className)}
           {...rest}
         />
         {endAdornment ? (

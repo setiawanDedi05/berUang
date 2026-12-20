@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { z } from 'zod';
 import { getSiteOrigin } from '@/core';
-import { Alert, Button, Input } from '@/shared';
+import { buttonVariants, Alert, Button, Input } from '@/shared';
 import { AuthDomainError } from '../domain/entities';
 import { sanitizeNextPath } from '../domain/rules';
 import { useAuth } from './auth-context';
@@ -132,18 +132,19 @@ export function LoginView() {
             placeholder="••••••••••"
             error={errors.password?.message}
             endAdornment={
-              <button
+              <Button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-[var(--sub)] hover:text-[var(--ink)]"
+                variant="ghost"
+                size="icon"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <Eye className="h-4 w-4" aria-hidden="true" />
                 )}
-              </button>
+              </Button>
             }
             {...register('password')}
           />
@@ -164,7 +165,7 @@ export function LoginView() {
 
         <Link
           href="/register/"
-          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-[var(--field)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--soft)]"
+          className={buttonVariants({ variant: 'secondary', size: 'default', className: 'w-full' })}
         >
           Buat akun
         </Link>

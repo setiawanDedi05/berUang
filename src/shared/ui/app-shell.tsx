@@ -28,8 +28,9 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Catat',
+    href: '/transactions/',
     icon: PlusCircle,
-    upcoming: true,
+    matchPrefixes: ['/transactions'],
   },
   {
     label: 'Laporan',
@@ -85,7 +86,7 @@ export function AppShell({
                   <span
                     key={item.label}
                     aria-disabled="true"
-                    className="flex min-h-[44px] items-center justify-between rounded-[12px] px-3 py-2 text-[14px] text-[var(--sub)] opacity-60"
+                    className="flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-[14px] text-[var(--sub)] opacity-60"
                   >
                     <span className="flex items-center gap-3">
                       <Icon className="h-5 w-5" aria-hidden="true" />
@@ -101,7 +102,7 @@ export function AppShell({
                   key={item.label}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[44px] items-center gap-3 rounded-[12px] px-3 py-2 text-[14px] ${
+                  className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-[14px] ${
                     active
                       ? 'bg-[var(--soft)] font-semibold text-[var(--ink)]'
                       : 'text-[var(--ink)] hover:bg-[var(--soft)]'
@@ -125,24 +126,21 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--paper)] px-4 md:px-6 lg:h-[76px] xl:px-10">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/onboarding/"
-              className="inline-flex min-h-[44px] items-center lg:hidden"
-            >
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/onboarding/" className="inline-flex min-h-[44px] items-center lg:hidden">
               <Wordmark size="sm" />
             </Link>
-            <h1 className="text-[16px] font-semibold text-[var(--ink)] lg:text-[20px]">
-              {title}
-            </h1>
+            <h1 className="truncate text-base font-semibold lg:text-xl">{title}</h1>
           </div>
           {userLabel ? (
             <Link
               href="/settings/"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--soft)]"
+              className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent"
             >
               <User className="h-4 w-4" aria-hidden="true" />
-              <span className="max-w-[140px] truncate">{userLabel}</span>
+              <span className="sr-only max-w-[140px] truncate sm:not-sr-only sm:truncate">
+                {userLabel}
+              </span>
             </Link>
           ) : null}
         </header>

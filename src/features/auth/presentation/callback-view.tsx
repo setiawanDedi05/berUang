@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/shared';
+import { buttonVariants, Alert } from '@/shared';
 import { logAuthDebug } from '@/shared/auth-debug';
 import { AuthDomainError } from '../domain/entities';
 import { parseAuthCallbackUrl, sanitizeNextPath } from '../domain/rules';
@@ -64,13 +64,17 @@ export function CallbackView() {
           </Alert>
           <Link
             href="/login/"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[var(--ink)] px-4 text-[14px] font-medium text-[var(--paper)] hover:opacity-90"
+            className={buttonVariants({ variant: 'primary', size: 'default', className: 'w-full' })}
           >
             Kembali ke masuk
           </Link>
           <Link
             href="/reset/"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-[var(--field)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--soft)]"
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'default',
+              className: 'w-full',
+            })}
           >
             Lupa kata sandi?
           </Link>
@@ -79,9 +83,7 @@ export function CallbackView() {
         <div role="status" aria-live="polite" className="flex flex-col gap-3 py-2">
           <div className="h-4 w-3/4 animate-pulse rounded-[8px] bg-[var(--soft)]" />
           <div className="h-4 w-1/2 animate-pulse rounded-[8px] bg-[var(--soft)]" />
-          <p className="text-[14px] text-[var(--sub)]">
-            Memeriksa keabsahan tautan masuk Anda...
-          </p>
+          <p className="text-[14px] text-[var(--sub)]">Memeriksa keabsahan tautan masuk Anda...</p>
         </div>
       )}
     </AuthLayout>

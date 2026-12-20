@@ -9,7 +9,7 @@
   --soft: #f2f2f2;
   --ok: #116a47;
   --err: #aa2828;
-  --field: #888888;
+  --field: #d4d4d8;
 }
 
 html.dark {
@@ -21,7 +21,42 @@ html.dark {
   --soft: #292929;
   --ok: #85ddb2;
   --err: #ff9a9a;
-  --field: #888888;
+  --field: #46464b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--paper);
+  --color-secondary: var(--soft);
+  --color-secondary-foreground: var(--ink);
+  --color-accent: var(--soft);
+  --color-accent-foreground: var(--ink);
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--sub);
+  --color-destructive: var(--err);
+  --color-border: var(--line);
+  --color-input: var(--field);
+  --color-ring: var(--ink);
+}
+
+@layer base {
+  * { @apply border-border; }
+  button:enabled, [role="option"] { cursor: pointer; }
+  h1, h2, h3 { letter-spacing: -0.025em; }
+  :focus-visible { @apply outline-none ring-2 ring-ring/60 ring-offset-2 ring-offset-card; }
+}
+
+@layer components {
+  .field-control {
+    @apply flex min-h-11 w-full min-w-0 items-center rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-sm;
+  }
 }
 
 * {
@@ -46,10 +81,6 @@ body {
   animation: toast-enter 220ms cubic-bezier(0.42, 0, 0.58, 1) both;
 }
 
-:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 2px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

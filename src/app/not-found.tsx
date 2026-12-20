@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Wordmark } from '@/shared';
+import { buttonVariants, Wordmark } from '@/shared';
 
 export default function NotFoundPage() {
   return (
@@ -11,7 +11,7 @@ export default function NotFoundPage() {
       </p>
       <Link
         href="/"
-        className="inline-flex min-h-[48px] items-center justify-center rounded-[12px] bg-[var(--ink)] px-5 text-[14px] font-medium text-[var(--paper)] hover:opacity-90"
+        className={buttonVariants({ variant: 'primary', size: 'default', className: '' })}
       >
         Kembali ke beranda
       </Link>

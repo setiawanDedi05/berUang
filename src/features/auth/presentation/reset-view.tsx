@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { getSiteOrigin } from '@/core';
-import { Alert, Button, Input } from '@/shared';
+import { buttonVariants, Alert, Button, Input } from '@/shared';
 import { AuthDomainError } from '../domain/entities';
 import { useAuth } from './auth-context';
 import { AuthLayout } from './auth-layout';
@@ -93,17 +93,22 @@ export function ResetView() {
       <AuthLayout title="Tautan pemulihan tidak valid">
         <div className="flex flex-col gap-4">
           <Alert tone="error" title="Tidak dapat memulihkan kata sandi">
-            Tautan pemulihan tidak valid, sudah digunakan, atau telah kedaluwarsa. Minta tautan pemulihan baru.
+            Tautan pemulihan tidak valid, sudah digunakan, atau telah kedaluwarsa. Minta tautan
+            pemulihan baru.
           </Alert>
           <Link
             href="/reset/"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[var(--ink)] px-4 text-[14px] font-medium text-[var(--paper)] hover:opacity-90"
+            className={buttonVariants({ variant: 'primary', size: 'default', className: 'w-full' })}
           >
             Minta tautan baru
           </Link>
           <Link
             href="/login/"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-[var(--field)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--soft)]"
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'default',
+              className: 'w-full',
+            })}
           >
             Kembali ke masuk
           </Link>
@@ -135,18 +140,19 @@ export function ResetView() {
               hint="Minimal 8 karakter."
               error={passwordForm.formState.errors.newPassword?.message}
               endAdornment={
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-[var(--sub)] hover:text-[var(--ink)]"
+                  variant="ghost"
+                  size="icon"
                 >
                   {showNewPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <Eye className="h-4 w-4" aria-hidden="true" />
                   )}
-                </button>
+                </Button>
               }
               {...passwordForm.register('newPassword')}
             />
@@ -158,18 +164,21 @@ export function ResetView() {
               placeholder="••••••••••"
               error={passwordForm.formState.errors.confirmPassword?.message}
               endAdornment={
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={showConfirmPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-[var(--sub)] hover:text-[var(--ink)]"
+                  aria-label={
+                    showConfirmPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  }
+                  variant="ghost"
+                  size="icon"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <Eye className="h-4 w-4" aria-hidden="true" />
                   )}
-                </button>
+                </Button>
               }
               {...passwordForm.register('confirmPassword')}
             />
@@ -239,7 +248,7 @@ export function ResetView() {
 
         <Link
           href="/login/"
-          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-[var(--field)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--soft)]"
+          className={buttonVariants({ variant: 'secondary', size: 'default', className: 'w-full' })}
         >
           Kembali ke masuk
         </Link>

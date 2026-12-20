@@ -1,41 +1,42 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cn } from '../lib/utils';
 
+export const buttonVariants = cva(
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow,transform] focus-visible:ring-[3px] focus-visible:ring-ring/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
+  {
+    variants: {
+      variant: {
+        primary: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+        secondary: 'border border-input bg-card text-foreground shadow-xs hover:bg-accent',
+        destructive: 'bg-destructive text-card hover:bg-destructive/90',
+        ghost: 'text-foreground hover:bg-accent',
+      },
+      size: { default: 'min-h-12 px-4 py-2', sm: 'min-h-11 px-3 py-2', icon: 'size-11' },
+    },
+    defaultVariants: { variant: 'primary', size: 'default' },
+  },
+);
 export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
+interface ButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   fullWidth?: boolean;
   children: ReactNode;
 }
-
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[var(--ink)] text-[var(--paper)] border border-transparent hover:opacity-90',
-  secondary:
-    'bg-[var(--paper)] text-[var(--ink)] border border-[var(--field)] hover:bg-[var(--soft)]',
-  destructive:
-    'bg-[var(--err)] text-[var(--paper)] border border-transparent hover:opacity-90',
-  ghost:
-    'bg-transparent text-[var(--ink)] border border-transparent hover:bg-[var(--soft)]',
-};
-
 export function Button({
   variant = 'primary',
-  fullWidth = false,
-  className = '',
-  disabled,
-  type = 'button',
+  size = 'default',
+  fullWidth,
+  className,
   children,
-  ...rest
+  ...props
 }: ButtonProps) {
   return (
     <button
-      type={type}
-      disabled={disabled}
-      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] px-4 py-2 text-[14px] font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-50 ${
-        fullWidth ? 'w-full' : ''
-      } ${VARIANT_CLASSES[variant]} ${className}`}
-      {...rest}
+      type="button"
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), fullWidth && 'w-full', className)}
+      {...props}
     >
       {children}
     </button>
