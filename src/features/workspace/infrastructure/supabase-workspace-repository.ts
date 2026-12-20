@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WorkspaceRepository } from '../domain/ports';
-import type { CreateWorkspaceInput, Workspace, WorkspaceInvite } from '../domain/entities';
+import type { CreateWorkspaceInput, Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
 
 function mapWorkspace(row: Record<string, unknown>): Workspace {
   return {
@@ -23,8 +23,8 @@ export function createSupabaseWorkspaceRepository(
       const client = getClient();
       if (!client) return [];
       const { data, error } = await client.from('v_my_workspaces').select(
-        'workspace_id, name, type, my_role, timezone, period_rule, workspace_version, archived_at'
-      );
+        'workspace_id, name, type, my_role, timezone, period_rule, workspace_version, archived_at, created_at'
+      ).order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []).map((row) => mapWorkspace(row as Record<string, unknown>));
     },
@@ -53,6 +53,16 @@ export function createSupabaseWorkspaceRepository(
       const { error } = await client.rpc('revoke_invite', { p_request: { invite_id: inviteId } });
       if (error) throw error;
     },
+    async listMembers(workspaceId): Promise<WorkspaceMember[]> {
+      const client = getClient(); if (!client) return [];
+      const { data, error } = await client.from('v_members').select('workspace_id,user_id,display_name,role,status,is_primary_owner').eq('workspace_id', workspaceId);
+      if (error) throw error;
+      return (data ?? []).map((row) => ({ workspaceId: String(row.workspace_id), userId: String(row.user_id), displayName: String(row.display_name), role: String(row.role), status: String(row.status), isPrimaryOwner: Boolean(row.is_primary_owner) }));
+    },
+    async transferOwnership(workspaceId, newOwnerId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('transfer_ownership', { p_request: { workspace_id: workspaceId, new_owner_id: newOwnerId } }); if (error) throw error; },
+    async revokeMember(workspaceId, memberId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('revoke_member', { p_request: { workspace_id: workspaceId, member_id: memberId } }); if (error) throw error; },
+    async leaveWorkspace(workspaceId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('leave_workspace', { p_request: { workspace_id: workspaceId } }); if (error) throw error; },
+    async archiveWorkspace(workspaceId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('archive_workspace', { p_request: { workspace_id: workspaceId, confirmed: true } }); if (error) throw error; },
     async previewInvite(token) {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
       const { data, error } = await client.rpc('preview_invite', { p_request: { token } });

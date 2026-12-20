@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Workspace } from '../domain/entities';
+import type { Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
 
 interface WorkspaceContextValue {
@@ -11,7 +11,13 @@ interface WorkspaceContextValue {
   error: string | null;
   reload: () => Promise<void>;
   create: (name: string, type: 'personal' | 'shared') => Promise<Workspace>;
-  select: (id: string) => void;
+  select: (id: string) => Promise<void>;
+  members: WorkspaceMember[];
+  membersLoading: boolean;
+  transferOwnership: (userId: string) => Promise<void>;
+  revokeMember: (userId: string) => Promise<void>;
+  leaveWorkspace: () => Promise<void>;
+  archiveWorkspace: () => Promise<void>;
   createInvite: () => Promise<string>;
   replaceInvite: () => Promise<string>;
   previewInvite: (token: string) => Promise<string>;
@@ -25,6 +31,8 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
+  const [members, setMembers] = useState<WorkspaceMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +45,7 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
       const selected = next.find((item) => item.id === stored) ?? next[0] ?? null;
       setActiveId(selected?.id ?? null);
       if (selected) window.localStorage.setItem(ACTIVE_KEY, selected.id);
+      if (selected) { setMembersLoading(true); setMembers(await service.listMembers(selected.id)); setMembersLoading(false); } else setMembers([]);
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
@@ -50,6 +59,12 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
     return ({
     workspaces,
     active: workspaces.find((item) => item.id === activeId) ?? null,
+    members,
+    membersLoading,
+    async transferOwnership(userId) { if (!active) throw new Error('Pilih workspace dahulu.'); await service.transferOwnership(active.id, userId); await reload(); },
+    async revokeMember(userId) { if (!active) throw new Error('Pilih workspace dahulu.'); await service.revokeMember(active.id, userId); await reload(); },
+    async leaveWorkspace() { if (!active) throw new Error('Pilih workspace dahulu.'); await service.leaveWorkspace(active.id); await reload(); },
+    async archiveWorkspace() { if (!active) throw new Error('Pilih workspace dahulu.'); await service.archiveWorkspace(active.id); await reload(); },
     loading,
     error,
     reload,
@@ -60,13 +75,13 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
       window.localStorage.setItem(ACTIVE_KEY, created.id);
       return created;
     },
-    select(id) { setActiveId(id); window.localStorage.setItem(ACTIVE_KEY, id); },
+    async select(id) { setActiveId(id); window.localStorage.setItem(ACTIVE_KEY, id); setMembersLoading(true); try { setMembers(await service.listMembers(id)); } finally { setMembersLoading(false); } },
     async createInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id); setInviteId(invite.id); return invite.token; },
     async replaceInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id, inviteId ?? undefined); setInviteId(invite.id); return invite.token; },
     previewInvite: (token) => service.previewInvite(token),
     async acceptInvite(token) { const joined = await service.acceptInvite(token); setWorkspaces((current) => [...current.filter((item) => item.id !== joined.id), joined]); setActiveId(joined.id); window.localStorage.setItem(ACTIVE_KEY, joined.id); return joined; },
     });
-  }, [activeId, error, inviteId, loading, reload, service, workspaces]);
+  }, [activeId, error, inviteId, loading, members, membersLoading, reload, service, workspaces]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

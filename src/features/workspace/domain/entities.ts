@@ -16,3 +16,4 @@ export interface CreateWorkspaceInput {
   type: WorkspaceType;
 }
 export interface WorkspaceInvite { id: string; token: string; expiresAt: string; }
+export interface WorkspaceMember { workspaceId: string; userId: string; displayName: string; role: string; status: string; isPrimaryOwner: boolean; }

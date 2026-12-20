@@ -2,11 +2,11 @@
 
 **Checkpoint BU-01 · 19 Desember 2026**
 
-[BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar) selesai pada workspace kerja saat ini (belum ada commit rilis atau persetujuan deployment). **1 dari 39 tugas selesai**. Satu tugas siap ([BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace)), 27 menunggu dependensi dan 10 memiliki keputusan atau bukti eksternal yang belum terpenuhi.
+[BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar), [BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace), [BU-03](PLAN.md#bu-03-undang-dan-gabungkan-anggota), [BU-04](PLAN.md#bu-04-alihkan-kepemilikan-dan-cabut-akses), [BU-05](PLAN.md#bu-05-buka-rekening-dengan-saldo-awal), [BU-06](PLAN.md#bu-06-catat-pemasukan-dan-belanja-tanpa-budget), [BU-07](PLAN.md#bu-07-transfer-antar-rekening) dan [BU-09](PLAN.md#bu-09-rekonsiliasi-rekening) selesai pada workspace kerja saat ini (belum ada commit rilis atau persetujuan deployment). **8 dari 39 tugas selesai**. Stress test menyeluruh ditunda ke tahap verifikasi overall.
 
 [R01, R02 dan K01 disetujui](DECISIONS.md). BU-03 dan BU-04 mengikuti aturan undangan dan alih kepemilikan. BU-05, BU-06, BU-10, BU-13 dan BU-25 hingga BU-27 menunggu pendahulu. BU-11 masih memerlukan K02. Pengujian akses direncanakan di [ACL-10 hingga ACL-12](TEST_CASES.md#acl-rls-dan-otorisasi).
 
-**Berikutnya** — [BU-02 Buat dan pilih workspace](PLAN.md#bu-02-buat-dan-pilih-workspace). Gunakan [rencana](PLAN.md) untuk lingkup, prasyarat, kriteria, tes dan rujukan. Tautan setiap ID membuka tugas tersebut.
+**Berikutnya** — [BU-10 Atur periode bersama](PLAN.md#bu-10-atur-periode-bersama). Gunakan [rencana](PLAN.md) untuk lingkup, prasyarat, kriteria, tes dan rujukan. Tautan setiap ID membuka tugas tersebut.
 
 ## Cara memperbarui
 
@@ -20,25 +20,25 @@
 | ID | Tugas | Status | Keputusan | Bukti atau kendala |
 | --- | --- | --- | --- | --- |
 | [BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar) | Masuk, pulihkan sesi dan keluar | Selesai | — | Workspace kerja (`next.config.ts`, `src/features/auth`, `supabase/migrations/202612190001_profiles_and_v_my_profile.sql`, `.github/workflows/ci.yml`). Lulus: `npm run lint`, `npm run typecheck`, `npm test` (4 berkas, 17 tes termasuk batas impor Clean Architecture), `npm run build` (static export 11 rute), `supabase/tests/run_rls_tests.sh` (PostgreSQL 15 lokal untuk `profiles` & `v_my_profile`), dan `npm run test:e2e` (8/8 desktop & mobile Chromium lewat harness HTTP Auth/REST pada `out/`). Belum dijalankan: Google OAuth & SMTP nyata (`BU-38`/`K11`), service worker/instalasi perangkat (`BU-32`/`BU-33`). |
-| [BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace) | Buat dan pilih workspace | Siap | — | — |
-| [BU-03](PLAN.md#bu-03-undang-dan-gabungkan-anggota) | Undang dan gabungkan anggota | Menunggu | — | — |
-| [BU-04](PLAN.md#bu-04-alihkan-kepemilikan-dan-cabut-akses) | Alihkan kepemilikan dan cabut akses | Menunggu | — | — |
+| [BU-02](PLAN.md#bu-02-buat-dan-pilih-workspace) | Buat dan pilih workspace | Selesai | — | Implementasi create/list/select workspace, RPC atomik, RLS, timezone dan period default. Verifikasi manual remote berhasil membuat serta berpindah workspace. |
+| [BU-03](PLAN.md#bu-03-undang-dan-gabungkan-anggota) | Undang dan gabungkan anggota | Selesai | R01 | Implementasi create/preview/accept/revoke/replace invite dan UI join. Verifikasi manual remote link invite, preview nama, join, revoke dan replace berhasil. Automated test expired/concurrency/batas percobaan belum dibuat. |
+| [BU-04](PLAN.md#bu-04-alihkan-kepemilikan-dan-cabut-akses) | Alihkan kepemilikan dan cabut akses | Selesai | R02 | Implementasi RPC/UI transfer ownership, revoke, leave dan archive. Verifikasi manual remote: retry aman, akses setelah revoke tertutup, owner terakhir dilindungi, histori tetap ada. Automated test concurrency/RLS belum dibuat. |
 
 ## 2. Rekening dan jurnal harian
 
 | ID | Tugas | Status | Keputusan | Bukti atau kendala |
 | --- | --- | --- | --- | --- |
-| [BU-05](PLAN.md#bu-05-buka-rekening-dengan-saldo-awal) | Buka rekening dengan saldo awal | Menunggu | — | — |
-| [BU-06](PLAN.md#bu-06-catat-pemasukan-dan-belanja-tanpa-budget) | Catat pemasukan dan belanja tanpa budget | Menunggu | — | — |
-| [BU-07](PLAN.md#bu-07-transfer-antar-rekening) | Transfer antar rekening | Menunggu | — | — |
-| [BU-08](PLAN.md#bu-08-koreksi-dan-telusuri-transaksi) | Koreksi dan telusuri transaksi | Menunggu | — | — |
-| [BU-09](PLAN.md#bu-09-rekonsiliasi-rekening) | Rekonsiliasi rekening | Menunggu | — | — |
+| [BU-05](PLAN.md#bu-05-buka-rekening-dengan-saldo-awal) | Buka rekening dengan saldo awal | Selesai | — | Implementasi rekening, saldo awal, label pemilik, format IDR, periode bulanan pertama, penghapusan via arsip dan batas akses owner. Verifikasi manual UI berhasil; stress test retry/overflow/concurrency/ACL ditunda ke pengujian overall. |
+| [BU-06](PLAN.md#bu-06-catat-pemasukan-dan-belanja-tanpa-budget) | Catat pemasukan dan belanja tanpa budget | Selesai | — | Basic posting, kategori, split tanpa budget, catatan, detail transaksi, lock saldo, overflow guard, error humanis dan RPC histori sudah diimplementasikan. Lulus lokal: `npm run lint`, `npm run typecheck`, `npm test` (8 berkas, 25 tes), `npm run build`. Stress test retry timeout, concurrency, overflow, ACL/non-owner dan verifikasi migration remote ditunda ke pengujian overall. |
+| [BU-07](PLAN.md#bu-07-transfer-antar-rekening) | Transfer antar rekening | Selesai | — | Form transfer sumber/tujuan, RPC atomik `transfer_accounts`, validasi rekening aktif/satu workspace, saldo dan retry idempotensi, tampilan transfer di histori/detail, serta smoke test SQL untuk saldo dua sisi, retry, invalid account, insufficient funds, dan ACL sudah diimplementasikan. Verifikasi manual remote oleh pengguna lulus. Automated stress test concurrency/ACL tetap ditunda ke pengujian overall. |
+| [BU-08](PLAN.md#bu-08-koreksi-dan-telusuri-transaksi) | Koreksi dan telusuri transaksi | Aktif | — | Fondasi version chain (`root_id`, `version`, `status`), audit trail, RPC `reverse_transaction`/`revise_transaction`, histori versi aktif dan aksi pembatalan dari detail sudah diimplementasikan. Migration remote dan uji manual koreksi/reversal masih pending. |
+| [BU-09](PLAN.md#bu-09-rekonsiliasi-rekening) | Rekonsiliasi rekening | Selesai | — | RPC `reconcile_account`, adjustment atomik, validasi expected version, audit event, aksi UI detail rekening, signed amount, warna nominal, dan refetch setelah sukses sudah diimplementasikan. QA manual skenario selisih naik/turun, saldo sama, validasi alasan, retry, versi usang, akses, dan workspace archived telah dilakukan. Stress test concurrency ditunda ke pengujian overall. |
 
 ## 3. Budget dan pergantian periode
 
 | ID | Tugas | Status | Keputusan | Bukti atau kendala |
 | --- | --- | --- | --- | --- |
-| [BU-10](PLAN.md#bu-10-atur-periode-bersama) | Atur periode bersama | Menunggu | — | — |
+| [BU-10](PLAN.md#bu-10-atur-periode-bersama) | Atur periode bersama | Berjalan | — | Proyeksi `v_periods` dan RPC `define_period` sudah dibuat dengan validasi owner aktif, rentang inklusif, overlap dan workspace archived. UI kalender, posting date coverage dan QA concurrency masih pending. |
 | [BU-11](PLAN.md#bu-11-alokasikan-dana-ke-envelope) | Alokasikan dana ke envelope | Keputusan | K02 | — |
 | [BU-12](PLAN.md#bu-12-belanjakan-split-dengan-dan-tanpa-envelope) | Belanjakan split dengan dan tanpa envelope | Menunggu | — | — |
 | [BU-13](PLAN.md#bu-13-alokasikan-pemasukan-otomatis) | Alokasikan pemasukan otomatis | Menunggu | — | — |
