@@ -67,7 +67,7 @@ EXCEPTION WHEN OTHERS THEN
   IF SQLERRM <> 'STALE_VERSION' THEN RAISE; END IF;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub', 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx', false);
+SELECT set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', false);
 DO $$
 BEGIN
   PERFORM public.reconcile_account(jsonb_build_object(

@@ -18,11 +18,14 @@ set +e
 INITDB_STATUS=$?
 set -e
 if [[ "$INITDB_STATUS" -ne 0 ]]; then
-  printf '%s\n' 'shared_memory_type = mmap' 'dynamic_shared_memory_type = none' \
+  printf '%s\n' 'shared_memory_type = mmap' 'dynamic_shared_memory_type = mmap' \
     >> "$TEST_PG_DIR/data/postgresql.conf"
 fi
-"$PG_BIN_DIR/pg_ctl" -D "$TEST_PG_DIR/data" -l "$TEST_PG_DIR/postgres.log" \
-  -o "-p $TEST_PG_PORT -k $TEST_PG_DIR -c shared_memory_type=mmap -c dynamic_shared_memory_type=none" start >/dev/null
+if ! "$PG_BIN_DIR/pg_ctl" -D "$TEST_PG_DIR/data" -l "$TEST_PG_DIR/postgres.log" \
+  -o "-p $TEST_PG_PORT -k $TEST_PG_DIR -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap" start >/dev/null; then
+  cat "$TEST_PG_DIR/postgres.log" >&2
+  exit 1
+fi
 "$PG_BIN_DIR/createdb" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres beruang_bu06_test
 
 "$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
@@ -62,6 +65,9 @@ done
   -v ON_ERROR_STOP=1 -f supabase/tests/0006_bu10_periods.sql >/dev/null
 
 "$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
+  -v ON_ERROR_STOP=1 -f supabase/tests/0007_bu11_budgets.sql >/dev/null
+
+"$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
   -v ON_ERROR_STOP=1 <<'SQL'
 SELECT set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
 SELECT * FROM public.post_transaction(jsonb_build_object(
@@ -94,4 +100,4 @@ if [[ "$RACE_A_STATUS" -ne 0 && "$RACE_B_STATUS" -ne 0 ]]; then
   exit 1
 fi
 
-echo "BU-06/BU-07/BU-09/BU-10 database tests passed: retry, overflow, reconciliation, period coverage, overlap and ACL."
+echo "BU-06/BU-07/BU-09/BU-10/BU-11 database tests passed: retry, overflow, reconciliation, period coverage, budgets, allocation limits and ACL."

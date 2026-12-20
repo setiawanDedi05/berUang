@@ -17,14 +17,15 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     label: 'Beranda',
-    href: '/onboarding/',
+    href: '/',
     icon: Home,
-    matchPrefixes: ['/onboarding'],
+    matchPrefixes: ['/','/onboarding'],
   },
   {
     label: 'Budget',
+    href: '/budget/',
     icon: PieChart,
-    upcoming: true,
+    matchPrefixes: ['/budget'],
   },
   {
     label: 'Catat',
@@ -34,14 +35,15 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Laporan',
+    href: '/reports/',
     icon: BarChart3,
-    upcoming: true,
+    matchPrefixes: ['/reports'],
   },
   {
     label: 'Akun',
     href: '/settings/',
     icon: User,
-    matchPrefixes: ['/settings'],
+    matchPrefixes: ['/settings', '/accounts'],
   },
 ];
 
@@ -49,7 +51,7 @@ function isPathActive(pathname: string, prefixes?: string[]): boolean {
   if (!prefixes) {
     return false;
   }
-  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return prefixes.some((prefix) => prefix === '/' ? pathname === '/' : pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export function AppShell({
@@ -72,7 +74,7 @@ export function AppShell({
       >
         <div className="flex flex-col gap-6 p-4">
           <div className="flex h-[44px] items-center px-2">
-            <Link href="/onboarding/" className="inline-flex min-h-[44px] items-center">
+            <Link href="/" className="inline-flex min-h-[44px] items-center">
               <Wordmark />
             </Link>
           </div>
@@ -127,7 +129,7 @@ export function AppShell({
         {/* Header */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--paper)] px-4 md:px-6 lg:h-[76px] xl:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/onboarding/" className="inline-flex min-h-[44px] items-center lg:hidden">
+            <Link href="/" className="inline-flex min-h-[44px] items-center lg:hidden">
               <Wordmark size="sm" />
             </Link>
             <h1 className="truncate text-base font-semibold lg:text-xl">{title}</h1>

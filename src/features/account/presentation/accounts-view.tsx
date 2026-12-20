@@ -1,0 +1,333 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Archive, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { getSupabaseBrowserClient } from '@/core';
+import { RequireAuth, useAuth } from '@/features/auth';
+import { createPeriodService } from '@/features/period';
+import { useWorkspace } from '@/features/workspace';
+import { Alert, AppShell, Button, Card, Dialog, Input, LoadingState, Select, Toast } from '@/shared';
+import { createAccountService, type Account } from '../account-service';
+
+const ACCOUNT_TYPES = [
+  { value: 'cash', label: 'Tunai' },
+  { value: 'bank', label: 'Bank' },
+  { value: 'e_wallet', label: 'Dompet digital' },
+  { value: 'credit', label: 'Kredit' },
+];
+
+function digits(value: string): string {
+  return value.replace(/[^0-9]/g, '') || '0';
+}
+
+function signedDigits(value: string): string {
+  const sign = value.includes('-') ? '-' : '';
+  return `${sign}${value.replace(/[^0-9]/g, '') || '0'}`;
+}
+
+function rupiah(value: string | number): string {
+  return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+}
+
+function accountError(cause: unknown, fallback: string): string {
+  const message = cause instanceof Error ? cause.message : String(cause ?? '');
+  if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
+  if (message.includes('INVALID_REQUEST')) return 'Data rekening tidak valid. Periksa isian lalu coba lagi.';
+  if (message.includes('STALE_VERSION')) return 'Rekening sudah berubah. Muat ulang lalu coba lagi.';
+  if (message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')) {
+    return 'Koneksi bermasalah. Periksa internet lalu coba lagi.';
+  }
+  return fallback;
+}
+
+export function AccountsView() {
+  const { profile, session } = useAuth();
+  const { active } = useWorkspace();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [periodAvailable, setPeriodAvailable] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [type, setType] = useState('cash');
+  const [ownerLabel, setOwnerLabel] = useState('');
+  const [openingBalance, setOpeningBalance] = useState('0');
+  const [saving, setSaving] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<Account | null>(null);
+  const [reconcileTarget, setReconcileTarget] = useState<Account | null>(null);
+  const [observedBalance, setObservedBalance] = useState('0');
+  const [reconcileReason, setReconcileReason] = useState('');
+  const [reconciling, setReconciling] = useState(false);
+  const requestSequence = useRef(0);
+
+  const loadAccounts = useCallback(async () => {
+    const requestId = ++requestSequence.current;
+    if (!active) {
+      setAccounts([]);
+      setPeriodAvailable(false);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setAccounts([]);
+    setPeriodAvailable(false);
+    try {
+      const [nextAccounts, periods] = await Promise.all([
+        createAccountService(getSupabaseBrowserClient).list(active.id),
+        createPeriodService(getSupabaseBrowserClient).list(active.id),
+      ]);
+      const dateParts = new Intl.DateTimeFormat('en-CA', { timeZone: active.timezone }).formatToParts(new Date());
+      const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+      const today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+      if (requestId !== requestSequence.current) return;
+      setPeriodAvailable(periods.some((period) => period.status === 'open' && period.startDate <= today && period.endDate >= today));
+      setAccounts(nextAccounts);
+    } catch (cause) {
+      if (requestId === requestSequence.current) setError(accountError(cause, 'Rekening gagal dimuat.'));
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    void loadAccounts();
+  }, [loadAccounts]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const activeAccounts = useMemo(() => accounts.filter((account) => !account.archivedAt), [accounts]);
+  const archivedAccounts = useMemo(() => accounts.filter((account) => account.archivedAt), [accounts]);
+  const canManage = Boolean(active && periodAvailable && !active.archivedAt && active.role === 'owner');
+  const canReconcile = Boolean(active && periodAvailable && !active.archivedAt);
+
+  function openCreate() {
+    setEditId(null);
+    setName('');
+    setType('cash');
+    setOwnerLabel('');
+    setOpeningBalance('0');
+    setFormOpen(true);
+  }
+
+  function openEdit(account: Account) {
+    setEditId(account.id);
+    setName(account.name);
+    setType(account.type);
+    setOwnerLabel(account.ownerLabel ?? '');
+    setOpeningBalance(String(account.balance));
+    setFormOpen(true);
+  }
+
+  function closeForm() {
+    if (saving) return;
+    setFormOpen(false);
+    setEditId(null);
+    setName('');
+    setType('cash');
+    setOwnerLabel('');
+    setOpeningBalance('0');
+  }
+
+  async function saveAccount() {
+    if (!active || !name.trim() || saving) return;
+    setSaving(true);
+    try {
+      await createAccountService(getSupabaseBrowserClient).create(active.id, {
+        accountId: editId ?? undefined,
+        name: name.trim(),
+        type,
+        ownerLabel: ownerLabel.trim(),
+        amount: editId ? '0' : openingBalance,
+        key: crypto.randomUUID(),
+      });
+      await loadAccounts();
+      setFormOpen(false);
+      setToast(editId ? 'Rekening diperbarui' : 'Rekening ditambahkan');
+    } catch (cause) {
+      setError(accountError(cause, 'Rekening gagal disimpan.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function archiveAccount() {
+    if (!active || !archiveTarget || saving) return;
+    setSaving(true);
+    try {
+      await createAccountService(getSupabaseBrowserClient).archive(active.id, archiveTarget.id);
+      setArchiveTarget(null);
+      await loadAccounts();
+      setToast('Rekening diarsipkan');
+    } catch (cause) {
+      setError(accountError(cause, 'Rekening gagal dihapus.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function reconcileAccount() {
+    if (!active || !reconcileTarget || !reconcileReason.trim() || reconciling) return;
+    setReconciling(true);
+    try {
+      await createAccountService(getSupabaseBrowserClient).reconcile(active.id, {
+        accountId: reconcileTarget.id,
+        expectedVersion: reconcileTarget.version,
+        observedBalance,
+        reason: reconcileReason.trim(),
+        key: crypto.randomUUID(),
+      });
+      setReconcileTarget(null);
+      setToast('Saldo rekening direkonsiliasi');
+      await loadAccounts();
+    } catch (cause) {
+      setError(accountError(cause, 'Rekonsiliasi rekening gagal.'));
+    } finally {
+      setReconciling(false);
+    }
+  }
+
+  const displayName = profile?.displayName ?? session?.user.email ?? 'Pengguna';
+
+  return (
+    <RequireAuth>
+      <AppShell title="Rekening" userLabel={displayName}>
+        <div className="mx-auto flex max-w-[800px] flex-col gap-5">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">Daftar rekening</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {active?.name ?? 'Ruang keuangan'}
+                </p>
+              </div>
+              {canManage ? (
+                <Button type="button" onClick={openCreate}>
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Tambah rekening
+                </Button>
+              ) : null}
+            </div>
+            {!loading && active && !periodAvailable ? (
+              <div className="mt-4">
+                <Alert title="Belum ada periode aktif">
+                  Atur periode terlebih dahulu sebelum melihat atau mengelola rekening.{' '}
+                  {active.role === 'owner' ? <Link className="font-semibold underline" href="/settings/workspace/">Atur periode</Link> : 'Hubungi owner untuk mengatur periode.'}
+                </Alert>
+              </div>
+            ) : null}
+            {loading ? (
+              <div className="mt-4"><LoadingState label="Memuat rekening..." /></div>
+            ) : error ? (
+              <div className="mt-4">
+                <p role="alert" className="text-sm text-destructive">{error}</p>
+                <Button className="mt-3" size="sm" variant="secondary" onClick={() => void loadAccounts()}>
+                  Coba lagi
+                </Button>
+              </div>
+            ) : periodAvailable && activeAccounts.length ? (
+              <div className="mt-4 divide-y">
+                {activeAccounts.map((account) => (
+                  <div key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{account.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {ACCOUNT_TYPES.find((item) => item.value === account.type)?.label ?? account.type}
+                        {account.ownerLabel ? ` · ${account.ownerLabel}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="mr-1 font-semibold tabular-nums">{rupiah(account.balance)}</span>
+                      {canManage ? (
+                        <Button type="button" size="icon" variant="ghost" aria-label={`Edit ${account.name}`} onClick={() => openEdit(account)}>
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                      {canManage ? (
+                        <Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label={`Arsipkan ${account.name}`} onClick={() => setArchiveTarget(account)}>
+                          <Archive className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                      {canReconcile ? (
+                        <Button type="button" size="icon" variant="ghost" aria-label={`Rekonsiliasi ${account.name}`} onClick={() => { setReconcileTarget(account); setObservedBalance(String(account.balance)); setReconcileReason(''); }}>
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : periodAvailable ? (
+              <p className="mt-4 rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
+                Belum ada rekening aktif.{canManage ? ' Tambahkan rekening untuk mulai mencatat.' : ' Minta owner menambahkan rekening.'}
+              </p>
+            ) : null}
+          </Card>
+
+          {periodAvailable && archivedAccounts.length ? (
+            <Card>
+              <h2 className="text-lg font-semibold">Rekening diarsipkan</h2>
+              <div className="mt-3 divide-y">
+                {archivedAccounts.map((account) => (
+                  <div key={account.id} className="flex items-center justify-between gap-3 py-3 text-muted-foreground">
+                    <div><p className="font-medium">{account.name}</p><p className="text-sm">{account.type} · Diarsipkan</p></div>
+                    <span className="font-medium tabular-nums">{rupiah(account.balance)}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+        </div>
+
+        <Dialog open={formOpen} onClose={closeForm} title={editId ? 'Edit rekening' : 'Tambah rekening'}>
+          <div className="flex flex-col gap-4">
+            <Input label="Nama rekening" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Contoh: BCA utama" />
+            <Select label="Jenis rekening" value={type} onValueChange={setType} options={ACCOUNT_TYPES} />
+            <Input label="Label pemilik (opsional)" value={ownerLabel} maxLength={80} onChange={(event) => setOwnerLabel(event.target.value)} placeholder="Contoh: Dedi" />
+            {!editId ? <Input label="Saldo awal" inputMode="numeric" value={rupiah(openingBalance)} onChange={(event) => setOpeningBalance(digits(event.target.value))} /> : null}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={closeForm}>Batal</Button>
+              <Button type="button" disabled={!name.trim() || saving} onClick={() => void saveAccount()}>
+                {saving ? 'Menyimpan...' : 'Simpan rekening'}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+
+        <Dialog open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} title="Hapus rekening?">
+          <p className="text-sm text-muted-foreground">
+            Rekening {archiveTarget?.name} akan diarsipkan. Histori transaksi tetap tersimpan, tetapi rekening tidak bisa dipakai untuk transaksi baru.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setArchiveTarget(null)}>Batal</Button>
+            <Button type="button" variant="destructive" disabled={saving} onClick={() => void archiveAccount()}>
+              {saving ? 'Mengarsipkan...' : 'Hapus rekening'}
+            </Button>
+          </div>
+        </Dialog>
+
+        <Dialog open={Boolean(reconcileTarget)} onClose={() => setReconcileTarget(null)} title="Rekonsiliasi rekening">
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">Masukkan saldo yang terlihat saat ini. Selisih akan dicatat sebagai penyesuaian saldo.</p>
+            <Input label="Saldo observasi" inputMode="numeric" value={rupiah(observedBalance)} onChange={(event) => setObservedBalance(signedDigits(event.target.value))} />
+            <Input label="Alasan rekonsiliasi" value={reconcileReason} maxLength={500} onChange={(event) => setReconcileReason(event.target.value)} placeholder="Contoh: hasil cek saldo bank" />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setReconcileTarget(null)}>Batal</Button>
+              <Button type="button" disabled={!reconcileReason.trim() || reconciling} onClick={() => void reconcileAccount()}>
+                {reconciling ? 'Menyimpan...' : 'Simpan rekonsiliasi'}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+        {toast ? <Toast message={toast} tone="success" /> : null}
+      </AppShell>
+    </RequireAuth>
+  );
+}

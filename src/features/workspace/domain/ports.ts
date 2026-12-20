@@ -1,8 +1,7 @@
-import type { CreateWorkspaceInput, Workspace, WorkspaceInvite, WorkspaceMember } from './entities';
+import type { Workspace, WorkspaceInvite, WorkspaceMember } from './entities';
 
 export interface WorkspaceRepository {
   list(): Promise<Workspace[]>;
-  create(input: CreateWorkspaceInput): Promise<Workspace>;
   createInvite(workspaceId: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
   revokeInvite(inviteId: string): Promise<void>;
   previewInvite(token: string): Promise<string>;

@@ -65,7 +65,7 @@ export function RegisterView() {
         }
         router.replace('/verify/');
       } else {
-        router.replace('/onboarding/');
+        router.replace('/');
       }
     } catch (error) {
       if (error instanceof AuthDomainError) {

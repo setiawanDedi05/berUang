@@ -22,7 +22,7 @@ Sumber utama adalah [keputusan database](DATABASE.md#keputusan-yang-masih-terbuk
 
 | ID | Keputusan atau bukti yang diperlukan |
 | --- | --- |
-| K02 | Tentukan rekening yang masuk dana tersedia. Rumus saldo positif, tabungan dan defisit terpisah sudah disetujui. |
+| K02 | [Cakupan kas](DECISIONS.md#k02) sudah tercatat di BU-11. Verifikasi pemilihan rekening terhadap ledger. |
 | K03 | Tentukan basis dan pembulatan persentase serta perlakuan prioritas yang sama. |
 | K04 | Tentukan urutan penutupan beberapa defisit ketika dana tidak cukup untuk semuanya. |
 | K05 | Tentukan nominal pengembalian privat, dukungan parsial dan tujuan budget keluarga. TTL, cancel, reject dan expiry pengajuan belum disetujui. |
@@ -42,7 +42,7 @@ Nomor mengikuti [delapan kriteria PRD](PRD.md#acceptance-criteria). Tautan terak
 | AC | Hasil yang dibuktikan | Tugas |
 | --- | --- | --- |
 | AC1 | Posting bersamaan dan retry | [BU-06](#bu-06-catat-pemasukan-dan-belanja-tanpa-budget), [BU-07](#bu-07-transfer-antar-rekening), [BU-08](#bu-08-koreksi-dan-telusuri-transaksi), [BU-11](#bu-11-alokasikan-dana-ke-envelope), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) |
-| AC2 | Privasi lintas workspace dan kanal | [BU-02](#bu-02-buat-dan-pilih-workspace), [BU-03](#bu-03-undang-dan-gabungkan-anggota), [BU-04](#bu-04-alihkan-kepemilikan-dan-cabut-akses), [BU-17](#bu-17-sinkronkan-aktivitas-dua-anggota), [BU-19](#bu-19-setujui-dan-terima-pendanaan-pribadi), [BU-29](#bu-29-simpan-atau-hapus-foto-struk-privat), [BU-31](#bu-31-ekspor-laporan-terotorisasi), [BU-34](#bu-34-terima-push-tanpa-bocor-data), [tugas K01 per aksi](DECISIONS.md#k01), [BU-37](#bu-37-buktikan-privasi-dan-aksesibilitas-lintas-perangkat) |
+| AC2 | Privasi lintas workspace dan kanal | [BU-02](#bu-02-siapkan-ruang-keuangan-otomatis), [BU-03](#bu-03-undang-dan-gabungkan-anggota), [BU-04](#bu-04-alihkan-kepemilikan-dan-cabut-akses), [BU-17](#bu-17-sinkronkan-aktivitas-dua-anggota), [BU-19](#bu-19-setujui-dan-terima-pendanaan-pribadi), [BU-29](#bu-29-simpan-atau-hapus-foto-struk-privat), [BU-31](#bu-31-ekspor-laporan-terotorisasi), [BU-34](#bu-34-terima-push-tanpa-bocor-data), [tugas K01 per aksi](DECISIONS.md#k01), [BU-37](#bu-37-buktikan-privasi-dan-aksesibilitas-lintas-perangkat) |
 | AC3 | Pendanaan privat dan aset gabungan | [BU-18](#bu-18-ajukan-pendanaan-pribadi), [BU-19](#bu-19-setujui-dan-terima-pendanaan-pribadi), [BU-30](#bu-30-baca-laporan-satu-atau-beberapa-workspace), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) |
 | AC4 | Split, budget dan rollback | [BU-06](#bu-06-catat-pemasukan-dan-belanja-tanpa-budget), [BU-12](#bu-12-belanjakan-split-dengan-dan-tanpa-envelope), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) |
 | AC5 | Rollover, backdate dan audit | [BU-08](#bu-08-koreksi-dan-telusuri-transaksi), [BU-09](#bu-09-rekonsiliasi-rekening), [BU-15](#bu-15-tutup-periode-dan-hitung-ulang-histori), [BU-16](#bu-16-tutup-beberapa-defisit-yang-bersaing), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) |
@@ -57,20 +57,20 @@ Nomor mengikuti [delapan kriteria PRD](PRD.md#acceptance-criteria). Tautan terak
 Prasyarat awal proyek · [Arsitektur akses](ARCHITECTURE.md#security) · [Clean Architecture](ARCHITECTURE.md#feature-based-clean-architecture) · [States](DESIGN.md#states)
 
 - **Lingkup** — Siapkan proyek Next.js TypeScript dengan static export, navigasi dasar, wordmark dan CI melalui alur daftar, verifikasi email, login email/Google, reset, profil `v_my_profile` dan logout.
-- **Kriteria** — Sesi valid membuka onboarding. Tautan gagal tidak membuka data. Logout menutup konten dan membersihkan cache pengguna.
+- **Kriteria** — Sesi valid membuka Beranda, kecuali ada tujuan khusus yang sah seperti konfirmasi undangan. Tautan gagal tidak membuka data. Logout menutup konten dan membersihkan cache pengguna.
 - **Uji** — Build statis dan rute callback langsung. E2E sesi kedaluwarsa, reset tidak valid dan masuk bergantian A lalu B. Periksa batas impor fitur.
 
-### BU-02 Buat dan pilih workspace
+### BU-02 Siapkan ruang keuangan otomatis
 
 Prasyarat [BU-01](#bu-01-masuk-pulihkan-sesi-dan-keluar) · [Workspace](PRD.md#workspace-dan-privasi) · [Keanggotaan](DATABASE.md#identitas-dan-workspace) · [RPC akses](SUPABASE_CONTRACTS.md#workspace-dan-undangan)
 
-- **Lingkup** — Onboarding `create_workspace`, daftar `v_my_workspaces`, switcher, zona waktu, periode default dan beranda kosong.
-- **Kriteria** — Workspace pribadi atau bersama memiliki owner aktif dalam satu commit. Boleh membuat lebih dari satu. Ganti workspace mengosongkan konten lama.
-- **Uji** — Ulangi UUID dan key bersamaan. Uji gagal saat membuat owner, enumerasi workspace B oleh A dan navigasi seluler/desktop.
+- **Lingkup** — Onboarding otomatis satu ruang keuangan utama melalui `ensure_primary_workspace`, daftar anggota/undangan, zona waktu, periode dan beranda kosong. Workspace tetap menjadi scope keamanan internal, bukan pilihan banyak ruang utama untuk satu akun.
+- **Kriteria** — Satu akun otomatis memperoleh satu ruang keuangan utama secara atomik saat pertama kali masuk; tidak ada tombol buat workspace manual. Ruang dan membership owner aktif dibuat dalam satu commit. Anggota lain bergabung melalui konfirmasi undangan. Ganti ruang di Akun dan kosongkan konten lama sebelum memuat yang baru.
+- **Uji** — Buka dua sesi akun yang sama secara bersamaan dan pastikan hanya ada satu ruang utama. Uji gagal saat membuat owner, enumerasi workspace B oleh A dan navigasi seluler/desktop.
 
 ### BU-03 Undang dan gabungkan anggota
 
-Prasyarat [BU-02](#bu-02-buat-dan-pilih-workspace) · [Workspace](PRD.md#workspace-dan-privasi) · [RPC akses](SUPABASE_CONTRACTS.md#workspace-dan-undangan) · [Keanggotaan](DATABASE.md#identitas-dan-workspace)
+Prasyarat [BU-02](#bu-02-siapkan-ruang-keuangan-otomatis) · [Workspace](PRD.md#workspace-dan-privasi) · [RPC akses](SUPABASE_CONTRACTS.md#workspace-dan-undangan) · [Keanggotaan](DATABASE.md#identitas-dan-workspace)
 
 - **Lingkup** — Owner melihat `v_members`, `v_invitations`, menjalankan `create_invite`, `revoke_invite` dan penerima yang sudah login memeriksa `preview_invite` sebelum mengonfirmasi `accept_invite`.
 - **Kriteria** — Hanya workspace bersama menerima undangan. Token muncul sekali, berlaku 24 jam, satu pemakai. Penerbitan ulang mencabut token lama. Anggota ketiga bisa bergabung. [R01](DECISIONS.md#r01) membatasi pratinjau ke nama saja setelah validasi. Pratinjau tidak menghabiskan undangan atau membuka akses. Konfirmasi memerlukan validasi ulang.
@@ -88,7 +88,7 @@ Prasyarat [BU-03](#bu-03-undang-dan-gabungkan-anggota) · [RPC akses](SUPABASE_C
 
 ### BU-05 Buka rekening dengan saldo awal
 
-Prasyarat [BU-02](#bu-02-buat-dan-pilih-workspace) · [J1–J5](DATABASE.md#jurnal-dan-koreksi) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
+Prasyarat [BU-02](#bu-02-siapkan-ruang-keuangan-otomatis) · [J1–J5](DATABASE.md#jurnal-dan-koreksi) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Onboarding rekening kas, bank atau e-wallet melalui `save_account`, `list_accounts` dan opening `post_transaction`. Sediakan periode bulanan pertama dan pilihan lewati budget. Kelola label pemilik dan `archive_account`.
 - **Kriteria** — Saldo nol tidak membuat jurnal nol. Opening positif memberi jurnal seimbang dan masuk awal terpisah dari income. Retry opening tidak menggandakan saldo. Label tidak memberi hak. Arsip memblokir posting baru dan menjaga histori. Hanya owner aktif yang boleh membuat, mengedit atau mengarsipkan rekening, termasuk mengubah label.
@@ -141,8 +141,16 @@ Prasyarat [BU-05](#bu-05-buka-rekening-dengan-saldo-awal) · [B1–B5](DATABASE.
 Prasyarat [BU-06](#bu-06-catat-pemasukan-dan-belanja-tanpa-budget), [BU-10](#bu-10-atur-periode-bersama), [K02](#keputusan-terbuka) · [B1–B5](DATABASE.md#budget-dan-periode) · [RPC budget dan utang](SUPABASE_CONTRACTS.md#budget-periode-tabungan-dan-utang) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Buat dan edit `save_budget`, tampilkan `get_budget_overview` dan `get_dashboard`, alokasikan dengan `allocate_budget` dan pindahkan lewat `transfer_budget`.
-- **Kriteria** — Satu kategori per envelope. Kas tetap. Alokasi tidak melebihi dana tersedia dan transfer tidak melebihi sumber. Beranda memisahkan dana bebas dari defisit. Semua anggota aktif boleh membuat dan mengedit envelope, mengalokasikan dan memindahkan budget.
+- **Kriteria** — Envelope tidak wajib terikat kategori; kategori tetap menjadi klasifikasi pemasukan, sedangkan pengeluaran memilih envelope budget. Kas tetap. Alokasi tidak melebihi dana tersedia dan transfer tidak melebihi sumber. Beranda memisahkan dana bebas dari defisit. Semua anggota aktif boleh membuat dan mengedit envelope, mengalokasikan dan memindahkan budget.
 - **Uji** — Dua alokasi manual 80 pada envelope berbeda dari dana bebas 100 menyisakan 20. Uji lintas periode, saldo sumber 30 dipindah 40 dan perubahan aturan tanpa mengubah histori. ACL-12 mencakup edit envelope dan alokasi oleh anggota biasa.
+
+#### Beranda periode aktif
+
+Bagian BU-11 yang menghubungkan [ruang otomatis](#bu-02-siapkan-ruang-keuangan-otomatis), periode BU-10, transaksi dan budget. Ikuti [spesifikasi layar](DESIGN.md#beranda-periode-aktif) dan [prompt implementasi](PROMPTS.md#implementasi-beranda).
+
+1. Verifikasi proyeksi kas, arus periode dan budget. Cakup bagian BU-12 yang diperlukan agar belanja split dan pembatalan memperbarui budget secara atomik.
+2. Ganti daftar di Beranda dengan dashboard dan sediakan pemilihan ruang tambahan di Akun. Sambungkan pintasan, detail dan histori berfilter. Cakupan Laporan di sini hanya histori periode aktif dan lampau. Grafik, analitik lanjutan serta ekspor mengikuti BU-30 dan BU-31.
+3. Implementasi Beranda dan histori sudah tersedia. Buktikan [HOME-01 hingga HOME-06](TEST_CASES.md#home-beranda) melalui DB/RLS, E2E dan QA manual sesuai hasil di [tracker](PROGRESS.md#beranda--kesiapan-qa). Penyelesaian Beranda tidak otomatis menyelesaikan seluruh BU-12 atau BU-30.
 
 ### BU-12 Belanjakan split dengan dan tanpa envelope
 
@@ -282,9 +290,9 @@ Prasyarat [BU-13](#bu-13-alokasikan-pemasukan-otomatis), [BU-17](#bu-17-sinkronk
 
 Prasyarat [BU-06](#bu-06-catat-pemasukan-dan-belanja-tanpa-budget) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [Model jurnal](DATABASE.md#jurnal-kewajiban-dan-struk) · [Interaksi](DESIGN.md#interaksi-utama)
 
-- **Lingkup** — Kamera atau file, progres OCR, koreksi merchant, tanggal, total dan seluruh item yang terbaca. Kembali ke Catat dan tampilkan metadata melalui `get_receipt`.
-- **Kriteria** — Selisih total memberi warning. Review dan simpan eksplisit wajib. Batal atau OCR gagal tidak menulis transaksi. Foto tidak wajib disimpan.
-- **Uji** — File sintetis buram, item hilang, kuantitas desimal, koreksi manual, batal, `confirmed=false` dan retry setelah posting.
+- **Lingkup** — Kamera atau file, progres OCR, koreksi merchant, tanggal, total, serta nama barang, kuantitas dan harga tiap item. Pada tahap review, pengguna mengalokasikan setiap item ke budget; budget yang sama dapat dipilih untuk beberapa item. Simpan seluruh belanja sebagai satu transaksi pengeluaran dengan split per item. Tampilkan metadata melalui `get_receipt`.
+- **Kriteria** — Selisih jumlah item dan total struk memberi warning dan dapat dikoreksi sebelum simpan. Setiap item perlu budget dan nominal yang valid. Review dan simpan eksplisit wajib. Batal atau OCR gagal tidak menulis transaksi. Foto tidak wajib disimpan.
+- **Uji** — File sintetis buram, item atau harga hilang, kuantitas desimal, koreksi manual, beberapa item pada budget sama, total selisih karena diskon/pajak, batal, `confirmed=false` dan retry setelah posting.
 
 ### BU-29 Simpan atau hapus foto struk privat
 

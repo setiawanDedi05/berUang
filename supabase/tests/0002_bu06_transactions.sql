@@ -5,7 +5,7 @@ INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'owner@example.test', '{"display_name":"Owner"}'::jsonb),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'member@example.test', '{"display_name":"Member"}'::jsonb),
-  ('xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx', 'outsider@example.test', '{"display_name":"Outsider"}'::jsonb)
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'outsider@example.test', '{"display_name":"Outsider"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.workspaces (id, owner_id, type, name)
@@ -29,7 +29,9 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.categories (id, workspace_id, name)
-VALUES ('44444444-aaaa-4444-8444-444444444444', '11111111-aaaa-4111-8111-111111111111', 'Makanan')
+VALUES
+  ('44444444-aaaa-4444-8444-444444444444', '11111111-aaaa-4111-8111-111111111111', 'Makanan'),
+  ('55555555-aaaa-4555-8555-555555555555', '11111111-aaaa-4111-8111-111111111111', 'Minuman')
 ON CONFLICT (id) DO NOTHING;
 
 SELECT set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
@@ -58,7 +60,7 @@ SELECT * FROM public.post_transaction(jsonb_build_object(
   'idempotency_key', 'bu06-expense', 'note', 'Makan bersama',
   'splits', jsonb_build_array(
     jsonb_build_object('category_id', '44444444-aaaa-4444-8444-444444444444', 'budget_id', NULL, 'amount', '30'),
-    jsonb_build_object('category_id', '44444444-aaaa-4444-8444-444444444444', 'budget_id', NULL, 'amount', '50')
+    jsonb_build_object('category_id', '55555555-aaaa-4555-8555-555555555555', 'budget_id', NULL, 'amount', '50')
   )
 ));
 
@@ -142,7 +144,7 @@ BEGIN
   ));
 END $$;
 
-SELECT set_config('request.jwt.claim.sub', 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx', false);
+SELECT set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', false);
 DO $$
 BEGIN
   PERFORM public.save_category(jsonb_build_object(

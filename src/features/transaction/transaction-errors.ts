@@ -20,8 +20,11 @@ export function humanizeTransactionError(cause: unknown): string {
   if (message.includes('DUPLICATE_SPLIT_CATEGORY')) {
     return 'Satu kategori hanya boleh dipakai sekali dalam transaksi.';
   }
+  if (message.includes('INVALID_ITEM_NAME')) {
+    return 'Nama barang maksimal 120 karakter.';
+  }
   if (message.includes('INVALID_SPLIT')) {
-    return 'Pembagian transaksi tidak valid. Pastikan kategori dan total pembagian sudah sesuai.';
+    return 'Pembagian transaksi tidak valid. Pastikan budget/kategori dan total pembagian sudah sesuai.';
   }
   if (message.includes('INVALID_AMOUNT')) {
     return 'Nominal transaksi tidak valid atau melebihi batas yang diperbolehkan.';

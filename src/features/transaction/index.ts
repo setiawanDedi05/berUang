@@ -10,3 +10,4 @@ export {
 } from './transaction-rules';
 export { humanizeTransactionError, humanizeTransferError } from './transaction-errors';
 export { TransferDialog } from './presentation/transfer-dialog';
+export { TransactionEntryView } from './presentation/transaction-entry-view';
