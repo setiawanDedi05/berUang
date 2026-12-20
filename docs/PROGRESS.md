@@ -38,7 +38,7 @@
 
 | ID | Tugas | Status | Keputusan | Bukti atau kendala |
 | --- | --- | --- | --- | --- |
-| [BU-10](PLAN.md#bu-10-atur-periode-bersama) | Atur periode bersama | Berjalan | — | Proyeksi `v_periods` dan RPC `define_period` sudah dibuat dengan validasi owner aktif, rentang inklusif, overlap dan workspace archived. UI kalender, posting date coverage dan QA concurrency masih pending. |
+| [BU-10](PLAN.md#bu-10-atur-periode-bersama) | Atur periode bersama | Siap QA | — | Workspace dapat memiliki banyak periode berurutan; periode baru baru bisa dibuat setelah `end_date` periode aktif terlewati. `v_periods`, RPC `define_period`, exclusion constraint overlap, `period_id` transaksi, validasi tanggal posting, UI kalender/date range, dan test overlap/boundary/ACL sudah tersedia. QA concurrency dan timezone boundary tetap perlu dijalankan di environment target. |
 | [BU-11](PLAN.md#bu-11-alokasikan-dana-ke-envelope) | Alokasikan dana ke envelope | Keputusan | K02 | — |
 | [BU-12](PLAN.md#bu-12-belanjakan-split-dengan-dan-tanpa-envelope) | Belanjakan split dengan dan tanpa envelope | Menunggu | — | — |
 | [BU-13](PLAN.md#bu-13-alokasikan-pemasukan-otomatis) | Alokasikan pemasukan otomatis | Menunggu | — | — |
