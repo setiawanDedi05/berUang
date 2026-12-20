@@ -45,7 +45,7 @@ export function validatePasswordMatch(password: string, confirm: string): void {
   }
 }
 
-export function sanitizeNextPath(rawNext: string | null | undefined, fallback = '/onboarding/'): string {
+export function sanitizeNextPath(rawNext: string | null | undefined, fallback = '/'): string {
   if (!rawNext) {
     return fallback;
   }

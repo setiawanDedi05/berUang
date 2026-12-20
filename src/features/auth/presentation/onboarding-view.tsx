@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Plus, Ticket } from 'lucide-react';
-import { Card, AppShell, Dialog, Input, Select, useTheme, Button } from '@/shared';
+import { ArrowLeft, ArrowRight, Ticket } from 'lucide-react';
+import { Card, AppShell, Dialog, useTheme, Button } from '@/shared';
 import { useAuth } from './auth-context';
 import { RequireAuth } from './auth-guard';
 import { useWorkspace } from '@/features/workspace';
@@ -14,9 +14,9 @@ export function OnboardingView() {
   const {
     workspaces,
     active,
+    select,
     loading,
     error,
-    create,
     transferOwnership,
     revokeMember,
   } = useWorkspace();
@@ -25,11 +25,6 @@ export function OnboardingView() {
     userId?: string;
     name?: string;
   } | null>(null);
-  const [showCreate, setShowCreate] = useState(false);
-  const [name, setName] = useState('');
-  const [type, setType] = useState<'personal' | 'shared'>('personal');
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
   const [workspacePage, setWorkspacePage] = useState(1);
   const workspacePageSize = 5;
   const workspacePageCount = Math.max(1, Math.ceil(workspaces.length / workspacePageSize));
@@ -65,10 +60,7 @@ export function OnboardingView() {
 
               {workspaces.length === 0 ? (
                 <div className="flex w-full flex-col gap-3 pt-2">
-                  <Button type="button" onClick={() => setShowCreate(true)} fullWidth>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Buat workspace</span>
-                  </Button>
+                  <p className="text-sm text-[var(--sub)]">Menyiapkan ruang keuangan Anda...</p>
                   <Button
                     type="button"
                     disabled
@@ -95,17 +87,14 @@ export function OnboardingView() {
           {workspaces.length > 0 ? (
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-[16px] font-semibold">Workspace Anda</h2>
-                <Button type="button" onClick={() => setShowCreate(true)} size="sm">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Buat workspace</span>
-                </Button>
+                <h2 className="text-[16px] font-semibold">Ruang keuangan Anda</h2>
               </div>
               <div className="mt-3 flex flex-col gap-2">
                 {visibleWorkspaces.map((workspace) => (
                   <Link
                     key={workspace.id}
-                    href={`/workspace/?id=${workspace.id}`}
+                    href="/"
+                    onClick={() => void select(workspace.id)}
                     className={`relative rounded-xl border px-3 py-1 ${active?.id === workspace.id ? 'border-[var(--ink)] bg-[var(--soft)]' : 'border-[var(--line)]'}`}
                   >
                     <div className="flex items-center gap-2">
@@ -184,56 +173,6 @@ export function OnboardingView() {
             </Dialog>
           ) : null}
 
-          <Dialog open={showCreate} onClose={() => setShowCreate(false)} title="Buat workspace">
-            <div className="flex flex-col gap-4">
-              <Input
-                label="Nama workspace"
-                id="workspace-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Contoh: Rumah Tangga"
-              />
-              <Select
-                label="Jenis workspace"
-                id="workspace-type"
-                value={type}
-                onValueChange={(value) => setType(value as 'personal' | 'shared')}
-                options={[
-                  { value: 'personal', label: 'Pribadi' },
-                  { value: 'shared', label: 'Bersama' },
-                ]}
-              />
-              {createError ? (
-                <p role="alert" className="mt-3 text-[13px] text-destructive">
-                  {createError}
-                </p>
-              ) : null}
-              <Button
-                type="button"
-                disabled={creating}
-                fullWidth
-                onClick={() => {
-                  if (creating) return;
-                  setCreating(true);
-                  void create(name, type)
-                    .then(() => {
-                      setShowCreate(false);
-                      setName('');
-                      setCreateError(null);
-                      setWorkspacePage(1);
-                    })
-                    .catch((cause) =>
-                      setCreateError(
-                        cause instanceof Error ? cause.message : 'Workspace gagal dibuat.',
-                      ),
-                    )
-                    .finally(() => setCreating(false));
-                }}
-              >
-                {creating ? 'Menyimpan...' : 'Simpan workspace'}
-              </Button>
-            </div>
-          </Dialog>
         </div>
       </AppShell>
     </RequireAuth>

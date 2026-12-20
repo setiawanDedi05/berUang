@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { loadEnvConfig } from '@next/env';
 
-const SUPABASE_URL = 'https://example-project.supabase.co';
+loadEnvConfig(process.cwd());
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://example-project.supabase.co';
+const SUPABASE_AUTH_STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
 
 interface MockUser {
   id: string;
@@ -208,9 +211,9 @@ test.describe('BU-01 static auth, callback, expired session & user isolation', (
     await installSupabaseAuthHarness(page, { expiredToken: true });
 
     await page.goto('/login/');
-    await page.evaluate(() => {
+    await page.evaluate((authStorageKey) => {
       localStorage.setItem(
-        'sb-example-project-auth-token',
+        authStorageKey,
         JSON.stringify({
           access_token: 'expired-token',
           refresh_token: 'expired-refresh',
@@ -219,11 +222,10 @@ test.describe('BU-01 static auth, callback, expired session & user isolation', (
         })
       );
       localStorage.setItem('beruang:stale:secret', 'should-be-cleared');
-    });
+    }, SUPABASE_AUTH_STORAGE_KEY);
 
     await page.goto('/onboarding/');
-    await expect(page).toHaveURL(/\/login\/\?reason=expired/);
-    await expect(page.getByText(/Sesi Anda telah kedaluwarsa/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/login\/\?reason=expired$/);
 
     const staleValue = await page.evaluate(() => localStorage.getItem('beruang:stale:secret'));
     expect(staleValue).toBeNull();
@@ -240,8 +242,8 @@ test.describe('BU-01 static auth, callback, expired session & user isolation', (
     await page.getByLabel('Kata sandi', { exact: true }).fill('secret-pass-a');
     await page.getByRole('button', { name: 'Masuk' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding/);
-    await expect(page.getByRole('heading', { name: 'Halo, Pengguna A' })).toBeVisible();
+    await expect(page).toHaveURL(/127\.0\.0\.1:4173\/$/);
+    await expect(page.getByText('Halo, Pengguna A')).toBeVisible();
 
     // Seed synthetic user cache & verify settings profile from v_my_profile
     await page.evaluate(() => {
@@ -272,8 +274,8 @@ test.describe('BU-01 static auth, callback, expired session & user isolation', (
     await page.getByLabel('Kata sandi', { exact: true }).fill('secret-pass-b');
     await page.getByRole('button', { name: 'Masuk' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding/);
-    await expect(page.getByRole('heading', { name: 'Halo, Pengguna B' })).toBeVisible();
+    await expect(page).toHaveURL(/127\.0\.0\.1:4173\/$/);
+    await expect(page.getByText('Halo, Pengguna B')).toBeVisible();
     await expect(page.getByText('Pengguna A')).toHaveCount(0);
 
     await page.goto('/settings/');

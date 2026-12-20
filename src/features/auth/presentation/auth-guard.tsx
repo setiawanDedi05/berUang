@@ -47,7 +47,7 @@ export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace('/onboarding/');
+      router.replace('/');
     }
   }, [router, status]);
 

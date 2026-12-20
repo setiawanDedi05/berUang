@@ -38,7 +38,7 @@ export function VerifyView() {
         if (typeof window !== 'undefined') {
           window.sessionStorage.removeItem(PENDING_VERIFY_EMAIL_KEY);
         }
-        router.replace('/onboarding/');
+        router.replace('/');
         return;
       }
       setFeedback({

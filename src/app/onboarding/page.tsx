@@ -1,5 +1,5 @@
-import { OnboardingView } from '@/features/auth';
+import { DashboardView } from '@/features/dashboard';
 
 export default function OnboardingPage() {
-  return <OnboardingView />;
+  return <DashboardView />;
 }

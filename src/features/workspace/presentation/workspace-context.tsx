@@ -10,7 +10,6 @@ interface WorkspaceContextValue {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  create: (name: string, type: 'personal' | 'shared') => Promise<Workspace>;
   select: (id: string) => Promise<void>;
   members: WorkspaceMember[];
   membersLoading: boolean;
@@ -27,7 +26,7 @@ interface WorkspaceContextValue {
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const ACTIVE_KEY = 'beruang:active-workspace';
 
-export function WorkspaceProvider({ service, children }: { service: WorkspaceService; children: ReactNode }) {
+export function WorkspaceProvider({ service, enabled, children }: { service: WorkspaceService; enabled: boolean; children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
@@ -37,6 +36,14 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (!enabled) {
+      setWorkspaces([]);
+      setActiveId(null);
+      setMembers([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const next = await service.list();
@@ -50,7 +57,7 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
     } finally { setLoading(false); }
-  }, [service]);
+  }, [enabled, service]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -68,13 +75,6 @@ export function WorkspaceProvider({ service, children }: { service: WorkspaceSer
     loading,
     error,
     reload,
-    async create(name, type) {
-      const created = await service.create({ name, type });
-      setWorkspaces((current) => [created, ...current.filter((item) => item.id !== created.id)]);
-      setActiveId(created.id);
-      window.localStorage.setItem(ACTIVE_KEY, created.id);
-      return created;
-    },
     async select(id) { setActiveId(id); window.localStorage.setItem(ACTIVE_KEY, id); setMembersLoading(true); try { setMembers(await service.listMembers(id)); } finally { setMembersLoading(false); } },
     async createInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id); setInviteId(invite.id); return invite.token; },
     async replaceInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id, inviteId ?? undefined); setInviteId(invite.id); return invite.token; },

@@ -10,6 +10,8 @@ import { AuthProvider } from './auth-context';
 import { LoginView } from './login-view';
 import { ResetView } from './reset-view';
 import { SettingsView } from './settings-view';
+import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
+import { getSupabaseBrowserClient } from '@/core';
 
 const mockReplace = vi.fn();
 let mockSearchParams = new URLSearchParams();
@@ -64,7 +66,11 @@ function renderWithProviders(authService: AuthService, ui: React.ReactNode) {
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider authService={authService}>{ui}</AuthProvider>
+        <AuthProvider authService={authService}>
+          <WorkspaceProvider service={createSupabaseWorkspaceService(getSupabaseBrowserClient)} enabled={false}>
+            {ui}
+          </WorkspaceProvider>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

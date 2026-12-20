@@ -32,10 +32,10 @@ describe('auth domain rules', () => {
 
   it('sanitizes next path against open redirects', () => {
     expect(sanitizeNextPath('/settings/')).toBe('/settings/');
-    expect(sanitizeNextPath('https://evil.test')).toBe('/onboarding/');
-    expect(sanitizeNextPath('//evil.test')).toBe('/onboarding/');
-    expect(sanitizeNextPath('/\\evil.test')).toBe('/onboarding/');
-    expect(sanitizeNextPath('/auth/callback/')).toBe('/onboarding/');
+    expect(sanitizeNextPath('https://evil.test')).toBe('/');
+    expect(sanitizeNextPath('//evil.test')).toBe('/');
+    expect(sanitizeNextPath('/\\evil.test')).toBe('/');
+    expect(sanitizeNextPath('/auth/callback/')).toBe('/');
   });
 
   it('parses callback query and hash parameters and detects invalid links', () => {

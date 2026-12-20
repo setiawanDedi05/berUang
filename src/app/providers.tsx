@@ -7,7 +7,7 @@ import {
   createSessionCleanup,
   getSupabaseBrowserClient,
 } from '@/core';
-import { AuthProvider, createSupabaseAuthService } from '@/features/auth';
+import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
 import { ThemeProvider } from '@/shared';
 
@@ -24,9 +24,14 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={composition.queryClient}>
       <ThemeProvider>
         <AuthProvider authService={composition.authService}>
-          <WorkspaceProvider service={composition.workspaceService}>{children}</WorkspaceProvider>
+          <WorkspaceGate service={composition.workspaceService}>{children}</WorkspaceGate>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
+}
+
+function WorkspaceGate({ service, children }: { service: ReturnType<typeof createSupabaseWorkspaceService>; children: ReactNode }) {
+  const { status } = useAuth();
+  return <WorkspaceProvider service={service} enabled={status === 'authenticated'}>{children}</WorkspaceProvider>;
 }

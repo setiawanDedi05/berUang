@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WorkspaceRepository } from '../domain/ports';
-import type { CreateWorkspaceInput, Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
+import type { Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
 
 function mapWorkspace(row: Record<string, unknown>): Workspace {
   return {
@@ -22,25 +22,17 @@ export function createSupabaseWorkspaceRepository(
     async list() {
       const client = getClient();
       if (!client) return [];
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError || !authData.user) return [];
+      const { error: provisionError } = await client.rpc('ensure_primary_workspace', {
+        p_request: {},
+      });
+      if (provisionError) throw provisionError;
       const { data, error } = await client.from('v_my_workspaces').select(
         'workspace_id, name, type, my_role, timezone, period_rule, workspace_version, archived_at, created_at'
       ).order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []).map((row) => mapWorkspace(row as Record<string, unknown>));
-    },
-    async create(input: CreateWorkspaceInput) {
-      const client = getClient();
-      if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
-      const { data, error } = await client.rpc('create_workspace', {
-        p_request: { name: input.name, type: input.type },
-      });
-      if (error) throw error;
-      const result = Array.isArray(data) ? data[0] : data;
-      return mapWorkspace({
-        ...((result as Record<string, unknown>) ?? {}),
-        name: input.name,
-        type: input.type,
-      });
     },
     async createInvite(workspaceId, replaceInviteId): Promise<WorkspaceInvite> {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
