@@ -31,7 +31,7 @@ Setelah login biasa, pengguna langsung melihat ringkasan satu ruang keuangan. Be
 - OCR foto struk: ekstrak merchant, tanggal, total, nama barang, kuantitas dan harga per item secara best effort. Pengguna wajib meninjau/mengoreksi hasil, memilih budget per item, lalu menyimpan satu transaksi pengeluaran; foto opsional disimpan atau dihapus. Tidak menjanjikan akurasi sempurna.
 - Online-first: cache read dan draft offline, posting hanya online. Idempotency key untuk retry; konflik edit ditolak dengan versi terbaru.
 - Laporan cash flow, net worth, budget, kategori, rekening, anggota; harian/mingguan/bulanan/tahunan/custom; CSV/PDF. Net worth = aset aktual + piutang - kewajiban; jangan hitung envelope atau tabungan dua kali.
-- Google dan email login, PIN/app lock atau WebAuthn bila tersedia, hide nominal, notifikasi budget menipis, transaksi pasangan sesuai jenis/nominal, tagihan. Notifikasi tidak membocorkan private workspace.
+- Login dan pendaftaran dengan Google, PIN/app lock atau WebAuthn bila tersedia, hide nominal, notifikasi budget menipis, transaksi pasangan sesuai jenis/nominal, tagihan. Notifikasi tidak membocorkan private workspace.
 
 ## Acceptance criteria
 1. Dua anggota mencatat bersamaan: saldo tidak negatif pada rekening nonkredit, retry tidak menduplikasi transaksi.

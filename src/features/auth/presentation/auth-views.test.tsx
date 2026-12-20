@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAppQueryClient } from '@/core';
 import { ThemeProvider } from '@/shared';
 import type { AuthService } from '../application/auth-service';
-import { AuthDomainError } from '../domain/entities';
 import { AuthProvider } from './auth-context';
 import { LoginView } from './login-view';
+import { RegisterView } from './register-view';
 import { ResetView } from './reset-view';
 import { SettingsView } from './settings-view';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
@@ -83,24 +83,24 @@ describe('BU-01 auth UI views', () => {
     mockPathname = '/login/';
   });
 
-  it('shows expired session banner and handles invalid login error', async () => {
+  it('shows expired session banner and offers Google login without email credentials', async () => {
     mockSearchParams = new URLSearchParams('reason=expired');
-    const authService = createStubAuthService({
-      signInWithEmail: vi.fn(async () => {
-        throw new AuthDomainError('INVALID_CREDENTIALS', 'Email atau kata sandi tidak sesuai. Coba kembali.');
-      }),
-    });
+    const authService = createStubAuthService();
 
     renderWithProviders(authService, <LoginView />);
 
     expect(await screen.findByText(/Sesi Anda telah kedaluwarsa/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lanjutkan dengan Google' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Kata sandi')).not.toBeInTheDocument();
+  });
 
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Email'), 'raka@example.test');
-    await user.type(screen.getByLabelText('Kata sandi'), 'salah1234');
-    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+  it('offers Google signup without email credentials', () => {
+    renderWithProviders(createStubAuthService(), <RegisterView />);
 
-    expect(await screen.findByText(/Email atau kata sandi tidak sesuai/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lanjutkan dengan Google' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Kata sandi')).not.toBeInTheDocument();
   });
 
   it('blocks password update form when recovery link is opened without valid recovery session', async () => {

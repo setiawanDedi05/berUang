@@ -13,6 +13,7 @@ import {
   Select,
   Toast,
 } from '@/shared';
+import { Trash2 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createAccountService, type Account } from '@/features/account';
@@ -247,60 +248,69 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 <>
                   <h3 className="text-sm font-semibold">Pembagian budget</h3>
                   {splits.map((split, index) => (
-                    <div key={index} className="rounded-xl bg-muted/50 p-3">
-                  <div className="flex flex-col gap-3">
-                    <Input
-                      label={`Nama barang ${index + 1}`}
-                      value={split.itemName}
-                      maxLength={120}
-                      onChange={(event) => {
-                        const itemName = event.target.value;
-                        setSplits((current) =>
-                          current.map((item, itemIndex) =>
-                            itemIndex === index ? { ...item, itemName } : item,
-                          ),
-                        );
-                      }}
-                      placeholder="Contoh: beras 5 kg"
-                    />
-                    <Select
-                      label={`Budget ${index + 1}`}
-                      value={split.budgetId}
-                      onValueChange={(value) =>
-                        setSplits((current) =>
-                          current.map((item, itemIndex) =>
-                            itemIndex === index ? { ...item, budgetId: value } : item,
-                          ),
-                        )
-                      }
-                      placeholder={budgets.length ? 'Pilih budget' : 'Buat budget dahulu'}
-                      options={budgets.map((item) => ({ value: item.id, label: item.name }))}
-                    />
-                    <Input
-                      label="Nominal bagian"
-                      inputMode="numeric"
-                      value={formatAmount(split.amount)}
-                      onChange={(event) => {
-                        const nextAmount = cleanAmount(event.target.value);
-                        setSplits((current) =>
-                          current.map((item, itemIndex) =>
-                            itemIndex === index ? { ...item, amount: nextAmount } : item,
-                          ),
-                        );
-                      }}
-                    />
-                    {splits.length > 1 ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="self-start text-destructive"
-                        onClick={() => setSplits((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                      >
-                        Hapus bagian
-                      </Button>
-                    ) : null}
-                  </div>
+                    <div key={index} className="rounded-xl border border-border/70 bg-muted/30 p-4">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <h4 className="text-sm font-semibold">Bagian {index + 1}</h4>
+                        {splits.length > 1 ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Hapus bagian ${index + 1}`}
+                            className="border border-destructive/20 bg-destructive/5 text-destructive hover:bg-destructive/10"
+                            onClick={() =>
+                              setSplits((current) =>
+                                current.filter((_, itemIndex) => itemIndex !== index),
+                              )
+                            }
+                          >
+                            <Trash2 aria-hidden="true" />
+                            Hapus bagian
+                          </Button>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-col gap-3">
+                        <Input
+                          label={`Nama barang ${index + 1}`}
+                          value={split.itemName}
+                          maxLength={120}
+                          onChange={(event) => {
+                            const itemName = event.target.value;
+                            setSplits((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, itemName } : item,
+                              ),
+                            );
+                          }}
+                          placeholder="Contoh: beras 5 kg"
+                        />
+                        <Select
+                          label={`Budget ${index + 1}`}
+                          value={split.budgetId}
+                          onValueChange={(value) =>
+                            setSplits((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, budgetId: value } : item,
+                              ),
+                            )
+                          }
+                          placeholder={budgets.length ? 'Pilih budget' : 'Buat budget dahulu'}
+                          options={budgets.map((item) => ({ value: item.id, label: item.name }))}
+                        />
+                        <Input
+                          label="Nominal bagian"
+                          inputMode="numeric"
+                          value={formatAmount(split.amount)}
+                          onChange={(event) => {
+                            const nextAmount = cleanAmount(event.target.value);
+                            setSplits((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, amount: nextAmount } : item,
+                              ),
+                            );
+                          }}
+                        />
+                      </div>
                     </div>
                   ))}
                   <div className="flex items-center justify-between gap-3 text-sm">

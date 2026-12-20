@@ -22,6 +22,10 @@ Gunakan [rencana per tugas](PLAN.md) untuk urutan dependensi, kriteria penerimaa
 
 1 foundation/auth/workspace/RLS; 2 ledger and reconciliation; 3 budget and periods; 4 private funding and realtime; 5 debts/savings/reminders; 6 OCR/report/export/PWA; 7 QA/release. CI lint/typecheck/unit/integration/e2e; migration review, seed synthetic data only. Test concurrent writes, idempotency, rollback, cross-tenant access including realtime/storage/export, private funding conservation, rollover/deficit/backdate, debt/paylater, offline drafts, OCR review, accessibility, mobile/desktop and iOS install/push. No production credentials in repo. Monitor free quotas and manual encrypted export.
 
+### Static hosting
+
+Next.js menghasilkan static export ke `out/` dan di-deploy melalui Cloudflare Pages Git integration yang terhubung ke repository GitHub. Atur branch `main` sebagai production branch, build command `npm run build`, dan build output directory `out`. Cloudflare Pages membuat preview untuk branch fitur dan pull request. Konfigurasikan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` sebagai environment variables build di Cloudflare Pages. URL `*.pages.dev` production harus ditambahkan ke Supabase Auth Site URL dan Redirect URLs. Hanya URL Supabase dan anon key yang boleh dibundel ke frontend; jangan pernah memasukkan service-role key. GitHub Actions tetap menjalankan CI secara terpisah.
+
 ## Context-efficient development
 Gunakan AGENTS.md sebagai router konteks; baca bagian spesifikasi terkait saja. Lazy-load OCR dan chart bila sesuai; jangan mengorbankan RLS, atomicity, accessibility atau test demi penghematan token.
 
