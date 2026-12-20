@@ -11,4 +11,5 @@ export function createSupabaseWorkspaceService(
 export type { Workspace, WorkspaceType, WorkspaceMember } from './domain/entities';
 export type { WorkspaceService } from './application/workspace-service';
 export { WorkspaceProvider, useWorkspace } from './presentation/workspace-context';
+export { WorkspaceSettingsView } from './presentation/workspace-settings-view';
 export { JoinView } from './presentation/join-view';

@@ -6,6 +6,7 @@ import { LogOut, Moon, Monitor, Sun, UserCheck } from 'lucide-react';
 import { Card, Alert, AppShell, Button, Dialog, useTheme, type ThemePreference } from '@/shared';
 import { useAuth } from './auth-context';
 import { RequireAuth } from './auth-guard';
+import { useWorkspace } from '@/features/workspace';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'Sistem', icon: Monitor },
@@ -17,6 +18,7 @@ export function SettingsView() {
   const router = useRouter();
   const { profile, session, signOut, hasUnsavedDrafts } = useAuth();
   const { preference, setPreference } = useTheme();
+  const { active, workspaces, select } = useWorkspace();
 
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -70,6 +72,30 @@ export function SettingsView() {
               </div>
             </dl>
           </Card>
+
+          {workspaces.length > 0 ? (
+            <Card aria-labelledby="workspace-heading">
+              <h2 id="workspace-heading" className="mb-3 text-[18px] font-semibold text-[var(--ink)]">
+                Ruang keuangan
+              </h2>
+              <div className="flex flex-col gap-2">
+                {workspaces.map((workspace) => (
+                  <div key={workspace.id} className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{workspace.name}</p>
+                      <p className="text-xs text-muted-foreground">{workspace.role}{workspace.archivedAt ? ' · Diarsipkan' : ''}</p>
+                    </div>
+                    {active?.id === workspace.id ? (
+                      <span className="shrink-0 text-xs font-medium">Aktif</span>
+                    ) : (
+                      <Button type="button" size="sm" variant="secondary" onClick={() => void select(workspace.id)}>Pilih</Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {active ? <Button className="mt-3" variant="secondary" onClick={() => router.push('/settings/workspace/')}>Pengaturan workspace</Button> : null}
+            </Card>
+          ) : null}
 
           {/* Appearance card */}
           <Card aria-labelledby="appearance-heading">
