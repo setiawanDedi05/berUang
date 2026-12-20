@@ -1,0 +1,8 @@
+{
+    "name": "beruang",
+    "main": "src/index.ts",
+    "assets": {
+        "directory": "./out",
+        "binding": "ASSETS"
+    }
+}
