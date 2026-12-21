@@ -19,7 +19,6 @@ function humanize(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause ?? '');
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
   if (message.includes('PERIOD_OVERLAP')) return 'Rentang periode bertabrakan dengan periode yang sudah ada. Pilih tanggal lain.';
-  if (message.includes('PERIOD_ACTIVE')) return 'Periode aktif belum berakhir. Buat periode baru setelah tanggal selesai.';
   if (message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')) {
     return 'Koneksi bermasalah. Periksa internet lalu coba lagi.';
   }
@@ -182,7 +181,7 @@ export function WorkspaceSettingsView() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Periode</h2></div>
-            {canManage && !activePeriod ? <Button type="button" size="sm" onClick={() => setPeriodFormOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Buat periode</Button> : null}
+            {canManage ? <Button type="button" size="sm" onClick={() => setPeriodFormOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Buat periode</Button> : null}
           </div>
           {activePeriod ? <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">Periode aktif: <strong>{activePeriod.startDate} – {activePeriod.endDate}</strong></p> : null}
           {periodsLoading ? <div className="mt-3"><LoadingState label="Memuat periode..." /></div> : periods.length ? (
@@ -232,7 +231,7 @@ export function WorkspaceSettingsView() {
 
       <Dialog open={periodFormOpen} onClose={() => { if (!periodSaving) setPeriodFormOpen(false); }} title="Buat periode">
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Periode yang sudah dibuat tidak dapat diedit. Pastikan rentang tanggal benar dan tidak bertabrakan.</p>
+          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
           <DateRangePicker label="Rentang periode" startDate={periodStartDate} endDate={periodEndDate} onChange={({ startDate, endDate }) => { setPeriodStartDate(startDate); setPeriodEndDate(endDate); }} />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodSaving} onClick={() => setPeriodFormOpen(false)}>Batal</Button><Button type="button" disabled={!periodStartDate || !periodEndDate || periodSaving} onClick={() => void savePeriod()}>{periodSaving ? 'Menyimpan...' : 'Simpan periode'}</Button></div>
         </div>

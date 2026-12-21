@@ -184,7 +184,7 @@ Tanggal kedua sisi diturunkan dari satu waktu kejadian server sesuai zona masing
 | `archive_account` | O, W V akun | `account_id`. Hentikan posting baru tanpa menghapus saldo | `account_id, account_version, archived_at` |
 | `save_category` | M, W | `category_id?, name`. V workspace saat edit. Nama wajib | `category_id, workspace_version` |
 | `save_budget` | M, W | `budget_id?, name, category_id?, rollover_rule`. V workspace saat edit. Kategori opsional, `carry` atau `reset`, pertahankan versi historis | `budget_id, workspace_version` |
-| `define_period` | O, W V workspace | `start_date, end_date`. Kalender lokal tanpa overlap. Jangan menggeser periode lama | `period_id, version, workspace_version` |
+| `define_period` | O, W V workspace | `start_date, end_date`. Owner boleh menyiapkan periode berikutnya sebelum periode aktif selesai. Kalender lokal tanpa overlap. Jangan menggeser periode lama | `period_id, version, workspace_version` |
 | `set_allocation_rules` | O, W V kumpulan aturan | `rules[]` sesuai query. Simpan versi baru. Tolak aturan yang bergantung pada keputusan terbuka | `rule_set_version` |
 | `save_savings_goal` | M, W | `goal_id?, name, target_amount, target_date?`. V workspace saat edit. Target positif, tanpa setoran implisit | `goal_id, workspace_version` |
 | `save_reminder` | M, W | `reminder_id?, day_of_month, template`. V workspace saat edit. Hari 1–31, gunakan akhir bulan pendek. Tanpa posting otomatis | `reminder_id, workspace_version, next_due_date` |

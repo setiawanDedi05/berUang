@@ -53,22 +53,21 @@ END $$;
 DO $$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_period_id uuid;
 BEGIN
   INSERT INTO public.periods (workspace_id, start_date, end_date)
   VALUES ('55555555-aaaa-4555-8555-555555555555', v_today, v_today + 30);
 
-  PERFORM public.define_period(jsonb_build_object(
+  SELECT period_id INTO v_period_id FROM public.define_period(jsonb_build_object(
     'workspace_id', '55555555-aaaa-4555-8555-555555555555',
     'start_date', (v_today + 31)::text,
     'end_date', (v_today + 60)::text
   ));
-  RAISE EXCEPTION 'active period accepted a next period';
-EXCEPTION WHEN OTHERS THEN
-  IF SQLERRM <> 'PERIOD_ACTIVE' THEN RAISE; END IF;
+  IF v_period_id IS NULL THEN RAISE EXCEPTION 'next period during active period was not created'; END IF;
 END $$;
 
 -- A future coverage fixture lets the posting test exercise an assigned period
--- without changing the current period-creation rule.
+-- independently from the active-period setup scenario above.
 INSERT INTO public.periods (workspace_id, start_date, end_date)
 VALUES ('11111111-aaaa-4111-8111-111111111111', '2027-01-01', '2027-02-28')
 ON CONFLICT (workspace_id, start_date, end_date) DO NOTHING;

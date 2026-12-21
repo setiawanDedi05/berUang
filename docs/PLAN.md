@@ -133,8 +133,8 @@ Prasyarat [BU-08](#bu-08-koreksi-dan-telusuri-transaksi) · [J1–J5](DATABASE.m
 Prasyarat [BU-05](#bu-05-buka-rekening-dengan-saldo-awal) · [B1–B5](DATABASE.md#budget-dan-periode) · [RPC budget dan utang](SUPABASE_CONTRACTS.md#budget-periode-tabungan-dan-utang) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Daftar `v_periods`, kalender bulanan dan rentang custom inklusif melalui `define_period`.
-- **Kriteria** — Anggota melihat rentang yang sama. Setiap tanggal posting masuk tepat satu periode. Tolak overlap dan tanggal tanpa periode. Jangan geser histori. Hanya owner aktif boleh menentukan periode. Hak anggota untuk menutup periode tetap berlaku.
-- **Uji** — Irisan satu hari, dua pembuatan bersamaan, batas tahun, Februari kabisat, pergantian tanggal lokal sebelum UTC dan celah kalender. ACL-12 membedakan hak membuat periode dan menutupnya saat BU-15 tersedia.
+- **Kriteria** — Anggota melihat rentang yang sama. Owner aktif boleh menyiapkan periode berikutnya sebelum periode aktif berakhir. Setiap tanggal posting masuk tepat satu periode. Tolak overlap dan tanggal tanpa periode. Jangan geser histori. Hak anggota untuk menutup periode tetap berlaku.
+- **Uji** — Buat periode berikutnya ketika periode aktif belum selesai; irisan satu hari, dua pembuatan bersamaan, batas tahun, Februari kabisat, pergantian tanggal lokal sebelum UTC dan celah kalender. ACL-12 membedakan hak membuat periode dan menutupnya saat BU-15 tersedia.
 
 ### BU-11 Alokasikan dana ke envelope
 
