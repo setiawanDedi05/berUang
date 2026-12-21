@@ -19,6 +19,12 @@ export function registerDraftChecker(checker: DraftChecker): () => void {
 }
 
 export function hasRegisteredUnsavedDrafts(): boolean {
+  if (typeof window !== 'undefined') {
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const key = window.sessionStorage.key(index);
+      if (key?.startsWith('beruang:offline:') && key.includes(':transaction-draft:')) return true;
+    }
+  }
   for (const checker of draftCheckers) {
     try {
       if (checker()) {

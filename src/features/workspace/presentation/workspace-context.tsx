@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
+import { clearOfflineWorkspace, offlineSessionKey } from '@/core';
 
 interface WorkspaceContextValue {
   workspaces: Workspace[];
@@ -27,7 +28,13 @@ interface WorkspaceContextValue {
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const ACTIVE_KEY = 'beruang:active-workspace';
 
-export function WorkspaceProvider({ service, enabled, children }: { service: WorkspaceService; enabled: boolean; children: ReactNode }) {
+function canUseCachedWorkspaces(cause: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const message = cause instanceof Error ? cause.message.toLowerCase() : String(cause ?? '').toLowerCase();
+  return message.includes('network') || message.includes('fetch') || message.includes('timeout');
+}
+
+export function WorkspaceProvider({ service, enabled, userId, children }: { service: WorkspaceService; enabled: boolean; userId: string | null; children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
@@ -48,17 +55,54 @@ export function WorkspaceProvider({ service, enabled, children }: { service: Wor
     setLoading(true);
     try {
       const next = await service.list();
+      const cached = userId
+        ? (() => { try { return JSON.parse(window.sessionStorage.getItem(offlineSessionKey(userId, null, 'workspaces')) ?? '[]') as Workspace[]; } catch { return []; } })()
+        : [];
+      if (userId) {
+        const activeIds = new Set(next.map((item) => item.id));
+        cached.filter((item) => !activeIds.has(item.id)).forEach((item) => clearOfflineWorkspace(userId, item.id));
+        window.sessionStorage.setItem(offlineSessionKey(userId, null, 'workspaces'), JSON.stringify(next));
+      }
       setWorkspaces(next);
       const stored = typeof window !== 'undefined' ? window.localStorage.getItem(ACTIVE_KEY) : null;
       const selected = next.find((item) => item.id === stored) ?? next[0] ?? null;
+      if (userId && stored && selected && stored !== selected.id) clearOfflineWorkspace(userId, stored);
       setActiveId(selected?.id ?? null);
       if (selected) window.localStorage.setItem(ACTIVE_KEY, selected.id);
-      if (selected) { setMembersLoading(true); setMembers(await service.listMembers(selected.id)); setMembersLoading(false); } else setMembers([]);
+      if (selected) {
+        setMembersLoading(true);
+        try { setMembers(await service.listMembers(selected.id)); } catch { setMembers([]); }
+        finally { setMembersLoading(false); }
+      } else setMembers([]);
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
+      const cached = userId && typeof window !== 'undefined'
+        ? (() => { try { return JSON.parse(window.sessionStorage.getItem(offlineSessionKey(userId, null, 'workspaces')) ?? '[]') as Workspace[]; } catch { return []; } })()
+        : [];
+      if (cached.length && canUseCachedWorkspaces(cause)) {
+        setWorkspaces(cached);
+        const stored = window.localStorage.getItem(ACTIVE_KEY);
+        const selected = cached.find((item) => item.id === stored) ?? cached[0];
+        if (selected) {
+          setActiveId(selected.id);
+          window.localStorage.setItem(ACTIVE_KEY, selected.id);
+          setMembers([]);
+          setMembersLoading(false);
+          setError(null);
+        } else {
+          setWorkspaces([]);
+          setActiveId(null);
+          setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
+        }
+      } else {
+        setWorkspaces([]);
+        setActiveId(null);
+        setMembers([]);
+        setMembersLoading(false);
+        setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
+      }
     } finally { setLoading(false); }
-  }, [enabled, service]);
+  }, [enabled, service, userId]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -77,7 +121,12 @@ export function WorkspaceProvider({ service, enabled, children }: { service: Wor
     loading,
     error,
     reload,
-    async select(id) { setActiveId(id); window.localStorage.setItem(ACTIVE_KEY, id); setMembersLoading(true); try { setMembers(await service.listMembers(id)); } finally { setMembersLoading(false); } },
+    async select(id) {
+      setActiveId(id);
+      window.localStorage.setItem(ACTIVE_KEY, id);
+      setMembersLoading(true);
+      try { setMembers(await service.listMembers(id)); } catch { setMembers([]); } finally { setMembersLoading(false); }
+    },
     async createInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id); setInviteId(invite.id); return invite.token; },
     async replaceInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id, inviteId ?? undefined); setInviteId(invite.id); return invite.token; },
     previewInvite: (token) => service.previewInvite(token),

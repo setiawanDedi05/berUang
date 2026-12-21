@@ -43,6 +43,6 @@ function AppLockGate({ children }: { children: ReactNode }) {
 }
 
 function WorkspaceGate({ service, children }: { service: ReturnType<typeof createSupabaseWorkspaceService>; children: ReactNode }) {
-  const { status } = useAuth();
-  return <WorkspaceProvider service={service} enabled={status === 'authenticated'}>{children}</WorkspaceProvider>;
+  const { status, session } = useAuth();
+  return <WorkspaceProvider service={service} enabled={status === 'authenticated'} userId={session?.user.id ?? null}>{children}</WorkspaceProvider>;
 }

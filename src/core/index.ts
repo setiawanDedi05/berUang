@@ -8,3 +8,4 @@ export {
   type SessionCleanupPort,
   type DraftChecker,
 } from './cache/session-cleanup';
+export { offlineSessionKey, clearOfflineWorkspace } from './cache/offline-scope';

@@ -8,18 +8,20 @@ import {
   Button,
   Card,
   DatePicker,
+  formatDisplayDate,
   Input,
   LoadingState,
   Select,
   Toast,
 } from '@/shared';
 import { Trash2 } from 'lucide-react';
-import { getSupabaseBrowserClient } from '@/core';
+import { getSupabaseBrowserClient, offlineSessionKey, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createAccountService, type Account } from '@/features/account';
 import { createBudgetService, type Budget } from '@/features/budget';
 import { createPeriodService } from '@/features/period';
 import { useWorkspace } from '@/features/workspace';
+import { usePwa } from '@/features/pwa';
 import { createTransactionService } from '../transaction-service';
 import { humanizeTransactionError } from '../transaction-errors';
 
@@ -29,7 +31,81 @@ interface SplitDraft {
   amount: string;
 }
 
+interface TransactionPayload {
+  accountId: string;
+  amount: string;
+  date: string;
+  note: string;
+  splits: SplitDraft[];
+}
+
+interface TransactionDraft {
+  version: 1;
+  key: string;
+  payload: TransactionPayload;
+  pending: boolean;
+}
+
+interface CachedTransactionOptions {
+  period: { id: string; startDate: string; endDate: string };
+  accounts: { id: string; name: string; type: string }[];
+  budgets: { id: string; name: string }[];
+}
+
 const emptySplit = (): SplitDraft => ({ itemName: '', budgetId: '', amount: '0' });
+
+function parseTransactionDraft(raw: string | null): TransactionDraft | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<TransactionDraft>;
+    const payload = value.payload as Partial<TransactionPayload> | undefined;
+    if (value.version !== 1 || typeof value.key !== 'string' || value.key.length > 100 || typeof value.pending !== 'boolean') return null;
+    if (!payload || typeof payload.accountId !== 'string' || !/^\d+$/.test(String(payload.amount)) || typeof payload.date !== 'string' || typeof payload.note !== 'string' || !Array.isArray(payload.splits) || payload.splits.length > 20) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.date) || payload.note.length > 500) return null;
+    const splits = payload.splits.map((rawSplit) => {
+      const split = rawSplit as Partial<SplitDraft>;
+      if (typeof split.itemName !== 'string' || split.itemName.length > 120 || typeof split.budgetId !== 'string' || !/^\d+$/.test(String(split.amount))) throw new Error('invalid split');
+      return { itemName: split.itemName, budgetId: split.budgetId, amount: String(split.amount) };
+    });
+    return { version: 1, key: value.key, pending: value.pending, payload: { accountId: payload.accountId, amount: String(payload.amount), date: payload.date, note: payload.note, splits } };
+  } catch {
+    return null;
+  }
+}
+
+function parseCachedOptions(raw: string | null): CachedTransactionOptions | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<CachedTransactionOptions>;
+    if (!value.period || typeof value.period.id !== 'string' || typeof value.period.startDate !== 'string' || typeof value.period.endDate !== 'string' || !Array.isArray(value.accounts) || !Array.isArray(value.budgets)) return null;
+    const accounts = value.accounts.slice(0, 100).map((rawAccount) => {
+      const account = rawAccount as { id?: unknown; name?: unknown; type?: unknown };
+      if (typeof account.id !== 'string' || typeof account.name !== 'string' || typeof account.type !== 'string') throw new Error('invalid account');
+      return { id: account.id, name: account.name, type: account.type };
+    });
+    const budgets = value.budgets.slice(0, 100).map((rawBudget) => {
+      const budget = rawBudget as { id?: unknown; name?: unknown };
+      if (typeof budget.id !== 'string' || typeof budget.name !== 'string') throw new Error('invalid budget');
+      return { id: budget.id, name: budget.name };
+    });
+    return { period: value.period, accounts, budgets };
+  } catch {
+    return null;
+  }
+}
+
+function isDefinitePostRejection(cause: unknown): boolean {
+  if (!cause || typeof cause !== 'object') return false;
+  const error = cause as { code?: unknown; status?: unknown };
+  if (typeof error.code === 'string' && /^[A-Z0-9]{5}$/.test(error.code)) return true;
+  return typeof error.status === 'number' && error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429;
+}
+
+function isNetworkFailure(cause: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const message = cause instanceof Error ? cause.message.toLowerCase() : String(cause ?? '').toLowerCase();
+  return message.includes('network') || message.includes('fetch') || message.includes('timeout');
+}
 
 function cleanAmount(value: string): string {
   const digits = value.replace(/[^0-9]/g, '');
@@ -59,6 +135,7 @@ function splitTotal(splits: SplitDraft[]): bigint {
 export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const { profile, session } = useAuth();
   const { active } = useWorkspace();
+  const { online } = usePwa();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [periodAvailable, setPeriodAvailable] = useState(false);
@@ -71,8 +148,14 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [transactionKey, setTransactionKey] = useState('');
+  const [pendingDraft, setPendingDraft] = useState<TransactionDraft | null>(null);
+  const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(null);
+  const hasDraftRef = useRef(false);
   const dataRequestSequence = useRef(0);
   const loadedPeriodId = useRef<string | null>(null);
+  const userId = session?.user.id ?? null;
+  const draftStorageKey = active && userId ? offlineSessionKey(userId, active.id, `transaction-draft:${type}`) : null;
 
   const activeAccounts = useMemo(
     () => accounts.filter((account) => !account.archivedAt),
@@ -89,6 +172,9 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
       accountId &&
       amountTotal > 0n &&
       !saving &&
+      online &&
+      Boolean(transactionKey) &&
+      loadedDraftKey === draftStorageKey &&
       !hasInvalidSplit && (type === 'income' || total === amountTotal),
   );
 
@@ -98,30 +184,55 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
     setDate(new Date().toISOString().slice(0, 10));
     setNote('');
     setSplits([emptySplit()]);
+    setTransactionKey(crypto.randomUUID());
+    setPendingDraft(null);
   }
 
-  const loadData = useCallback(async (workspaceId: string, selectedDate: string) => {
+  const loadData = useCallback(async (workspaceId: string, selectedDate: string, currentUserId: string) => {
     const requestId = ++dataRequestSequence.current;
-    const nextPeriods = await createPeriodService(getSupabaseBrowserClient).list(workspaceId);
-    if (requestId !== dataRequestSequence.current) return;
-    const selectedPeriod = nextPeriods.find(
-      (period) => period.status === 'open' && period.startDate <= selectedDate && period.endDate >= selectedDate,
-    );
-    const [nextAccounts, nextOverview] = selectedPeriod
-      ? await Promise.all([
-          createAccountService(getSupabaseBrowserClient).list(workspaceId, selectedPeriod.id),
-          createBudgetService(getSupabaseBrowserClient).overview(workspaceId, selectedPeriod.id),
-        ])
-      : [[], null];
-    if (requestId !== dataRequestSequence.current) return;
-    if (loadedPeriodId.current !== (selectedPeriod?.id ?? null)) {
-      setAccountId('');
+    const cached = parseCachedOptions(window.sessionStorage.getItem(offlineSessionKey(currentUserId, workspaceId, 'transaction-options')));
+    const applyCached = () => {
+      if (!cached || selectedDate < cached.period.startDate || selectedDate > cached.period.endDate) return false;
+      const nextAccounts: Account[] = cached.accounts.map((account) => ({ ...account, ownerLabel: null, balance: 0, version: 1, archivedAt: null }));
+      const nextBudgets: Budget[] = cached.budgets.map((budget) => ({ ...budget, categoryId: null, categoryName: null, rolloverRule: 'carry', opening: 0, allocated: 0, spent: 0, balance: 0 }));
+      if (requestId !== dataRequestSequence.current) return true;
+      if (loadedPeriodId.current !== cached.period.id) setAccountId('');
+      loadedPeriodId.current = cached.period.id;
+      setAccounts(nextAccounts);
+      setBudgets(nextBudgets);
+      setPeriodAvailable(true);
+      return true;
+    };
+    if (!online && applyCached()) return;
+    try {
+      const nextPeriods = await createPeriodService(getSupabaseBrowserClient).list(workspaceId);
+      if (requestId !== dataRequestSequence.current) return;
+      const selectedPeriod = nextPeriods.find((period) => period.status === 'open' && period.startDate <= selectedDate && period.endDate >= selectedDate);
+      const [nextAccounts, nextOverview] = selectedPeriod
+        ? await Promise.all([
+            createAccountService(getSupabaseBrowserClient).list(workspaceId, selectedPeriod.id),
+            createBudgetService(getSupabaseBrowserClient).overview(workspaceId, selectedPeriod.id),
+          ])
+        : [[], null];
+      if (requestId !== dataRequestSequence.current) return;
+      if (loadedPeriodId.current !== (selectedPeriod?.id ?? null)) setAccountId('');
       loadedPeriodId.current = selectedPeriod?.id ?? null;
+      setAccounts(nextAccounts);
+      setBudgets(nextOverview?.budgets ?? []);
+      setPeriodAvailable(Boolean(selectedPeriod));
+      if (selectedPeriod) {
+        const safeOptions: CachedTransactionOptions = {
+          period: { id: selectedPeriod.id, startDate: selectedPeriod.startDate, endDate: selectedPeriod.endDate },
+          accounts: nextAccounts.filter((account) => !account.archivedAt).map(({ id, name, type: accountType }) => ({ id, name, type: accountType })),
+          budgets: (nextOverview?.budgets ?? []).map(({ id, name }) => ({ id, name })),
+        };
+        try { window.sessionStorage.setItem(offlineSessionKey(currentUserId, workspaceId, 'transaction-options'), JSON.stringify(safeOptions)); } catch { /* Offline drafts still work for the current page. */ }
+      }
+    } catch (cause) {
+      if (isNetworkFailure(cause) && applyCached()) return;
+      throw cause;
     }
-    setAccounts(nextAccounts);
-    setBudgets(nextOverview?.budgets ?? []);
-    setPeriodAvailable(Boolean(selectedPeriod));
-  }, []);
+  }, [online]);
 
   useEffect(() => {
     if (!active) {
@@ -136,24 +247,50 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
     setAccounts([]);
     setBudgets([]);
     setDataLoading(true);
-    const request = loadData(active.id, date);
+    if (!userId) { setDataLoading(false); return; }
+    const request = loadData(active.id, date, userId);
     const requestId = dataRequestSequence.current;
     void request
       .catch(() => {
-        if (requestId === dataRequestSequence.current) setError('Data transaksi belum dapat dimuat.');
+        if (requestId === dataRequestSequence.current) setError(online ? 'Data transaksi belum dapat dimuat.' : 'Data rekening dan budget belum tersimpan di perangkat. Sambungkan internet untuk memuatnya terlebih dahulu.');
       })
       .finally(() => {
         if (requestId === dataRequestSequence.current) setDataLoading(false);
       });
-  }, [active, date, loadData]);
+  }, [active, date, loadData, online, userId]);
 
   useEffect(() => {
-    setAccountId('');
-    setAmount('0');
-    setDate(new Date().toISOString().slice(0, 10));
-    setNote('');
-    setSplits([emptySplit()]);
-  }, [active?.id]);
+    if (!draftStorageKey) { setLoadedDraftKey(null); return; }
+    const saved = parseTransactionDraft(window.sessionStorage.getItem(draftStorageKey));
+    const today = new Date().toISOString().slice(0, 10);
+    setAccountId(saved?.payload.accountId ?? '');
+    setAmount(saved?.payload.amount ?? '0');
+    setDate(saved?.payload.date ?? today);
+    setNote(saved?.payload.note ?? '');
+    setSplits(saved?.payload.splits ?? [emptySplit()]);
+    setTransactionKey(saved?.key ?? crypto.randomUUID());
+    setPendingDraft(saved?.pending ? saved : null);
+    setLoadedDraftKey(draftStorageKey);
+  }, [draftStorageKey]);
+
+  const draftPayload = useMemo<TransactionPayload>(() => ({ accountId, amount, date, note, splits }), [accountId, amount, date, note, splits]);
+  const draftIsDirty = Boolean(accountId || amountTotal > 0n || note.trim() || splits.some((split) => split.itemName.trim() || split.budgetId || toBigInt(split.amount) > 0n));
+
+  useEffect(() => {
+    hasDraftRef.current = draftIsDirty || Boolean(pendingDraft);
+  }, [draftIsDirty, pendingDraft]);
+
+  useEffect(() => registerDraftChecker(() => hasDraftRef.current), []);
+
+  useEffect(() => {
+    if (!draftStorageKey || loadedDraftKey !== draftStorageKey) return;
+    if (!draftIsDirty && !pendingDraft) {
+      window.sessionStorage.removeItem(draftStorageKey);
+      return;
+    }
+    const draft: TransactionDraft = pendingDraft ?? { version: 1, key: transactionKey, payload: draftPayload, pending: false };
+    try { window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft)); } catch { setError('Draf tidak dapat disimpan di perangkat. Ruang penyimpanan browser mungkin penuh.'); }
+  }, [draftIsDirty, draftPayload, draftStorageKey, loadedDraftKey, pendingDraft, transactionKey]);
 
   useEffect(() => {
     if (!error && !success) return;
@@ -164,39 +301,65 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
     return () => window.clearTimeout(timer);
   }, [error, success]);
 
-  const submit = () => {
-    if (!active || !canSubmit) {
+  async function submit() {
+    if (!active || !userId || !online) {
+      setError(online ? 'Pastikan rekening dan nominal sudah lengkap.' : 'Draf tersimpan di perangkat. Transaksi akan dikirim setelah koneksi pulih dan Anda menekan kirim.');
+      return;
+    }
+    if (!pendingDraft && !canSubmit) {
       setError('Pastikan rekening dan nominal sudah lengkap.');
       return;
+    }
+    const payload = pendingDraft?.payload ?? draftPayload;
+    const key = pendingDraft?.key ?? transactionKey;
+    if (!pendingDraft) {
+      const nextPending: TransactionDraft = { version: 1, key, payload, pending: true };
+      try {
+        if (!draftStorageKey) throw new Error('scope missing');
+        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(nextPending));
+      } catch {
+        setError('Draf pengiriman tidak dapat diamankan di perangkat. Coba lagi setelah penyimpanan browser tersedia.');
+        return;
+      }
+      setPendingDraft(nextPending);
     }
     setSaving(true);
     setError(null);
     const service = createTransactionService(getSupabaseBrowserClient);
-    void service
-      .post(active.id, {
-        accountId,
+    try {
+      await service.post(active.id, {
+        accountId: payload.accountId,
         type,
-        amount,
-        date,
-        key: crypto.randomUUID(),
-        note,
+        amount: payload.amount,
+        date: payload.date,
+        key,
+        note: payload.note,
         splits: type === 'income'
           ? []
-          : splits.map((split) => ({
+          : payload.splits.map((split) => ({
               itemName: split.itemName.trim(),
               categoryId: null,
               budgetId: split.budgetId,
               amount: split.amount,
             })),
-      })
-      .then(() => loadData(active.id, date))
-      .then(() => {
-        resetForm();
-        setSuccess(true);
-      })
-      .catch((cause) => setError(humanizeTransactionError(cause)))
-      .finally(() => setSaving(false));
-  };
+      });
+      setPendingDraft(null);
+      resetForm();
+      setSuccess(true);
+      void loadData(active.id, date, userId).catch(() => setError('Transaksi tersimpan. Ringkasan belum berhasil diperbarui.'));
+    } catch (cause) {
+      if (isDefinitePostRejection(cause)) {
+        setPendingDraft(null);
+        setTransactionKey(crypto.randomUUID());
+        setError(humanizeTransactionError(cause));
+      } else {
+        setPendingDraft({ version: 1, key, payload, pending: true });
+        setError('Hasil kirim belum pasti. Draf dikunci dan akan dicoba ulang dengan kunci yang sama.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <RequireAuth>
@@ -218,6 +381,19 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
               {type === 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'}
             </h2>
             <div className="mt-4 flex flex-col gap-4">
+              {!online && draftIsDirty && !pendingDraft ? <Alert title="Draf disimpan di perangkat">Anda sedang offline. Draf ini belum mengubah saldo. Setelah koneksi pulih, periksa lagi lalu kirim secara manual.</Alert> : null}
+              {pendingDraft ? (
+                <div className="flex flex-col gap-4">
+                  <Alert title="Hasil pengiriman belum pasti">Draf dikunci agar percobaan ulang mengirim data yang sama dengan kunci idempotensi yang sama. Tidak ada pengiriman otomatis.</Alert>
+                  <dl className="grid gap-2 rounded-xl border p-3 text-sm">
+                    <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Rekening</dt><dd className="text-right">{accounts.find((item) => item.id === pendingDraft.payload.accountId)?.name ?? 'Rekening tersimpan'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Tanggal</dt><dd>{formatDisplayDate(pendingDraft.payload.date)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Nominal</dt><dd>{formatAmount(pendingDraft.payload.amount)}</dd></div>
+                    {pendingDraft.payload.splits.map((split, index) => <div key={`${pendingDraft.key}-${index}`} className="flex justify-between gap-3 border-t pt-2"><dt>{split.itemName || `Bagian ${index + 1}`}</dt><dd>{formatAmount(split.amount)}</dd></div>)}
+                  </dl>
+                  <Button type="button" disabled={!online || saving} onClick={() => void submit()}>{saving ? 'Mencoba mengirim...' : online ? 'Coba kirim ulang' : 'Menunggu koneksi'}</Button>
+                </div>
+              ) : <>
               {active && !dataLoading && activeAccounts.length === 0 ? (
                 <Alert title="Rekening belum tersedia">
                   Tambahkan rekening terlebih dahulu sebelum mencatat transaksi.{' '}
@@ -351,9 +527,10 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Contoh: makan siang bersama"
               />
-              <Button disabled={!canSubmit} onClick={submit}>
-                {saving ? 'Menyimpan...' : 'Simpan transaksi'}
+              <Button disabled={!canSubmit} onClick={() => void submit()}>
+                {saving ? 'Menyimpan...' : online ? 'Simpan transaksi' : 'Draf tersimpan di perangkat'}
               </Button>
+              </>}
             </div>
           </Card>
 

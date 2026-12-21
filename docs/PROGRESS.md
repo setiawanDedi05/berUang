@@ -1,12 +1,12 @@
 # berUang — Progres implementasi MVP
 
-**Checkpoint BU-11 · 20 Desember 2026**
+**Checkpoint BU-32/33 · 22 Desember 2026**
 
 [BU-01](PLAN.md#bu-01-masuk-pulihkan-sesi-dan-keluar), [BU-02](PLAN.md#bu-02-siapkan-ruang-keuangan-otomatis), [BU-03](PLAN.md#bu-03-undang-dan-gabungkan-anggota) dan [BU-04](PLAN.md#bu-04-alihkan-kepemilikan-dan-cabut-akses) selesai pada workspace kerja saat ini (belum ada commit rilis atau persetujuan deployment). **4 dari 39 tugas selesai**. Stress test menyeluruh ditunda ke tahap verifikasi overall.
 
 [R01, R02, K01 dan K02 disetujui](DECISIONS.md). BU-03 dan BU-04 mengikuti aturan undangan dan alih kepemilikan. BU-05, BU-06, BU-10 dan BU-11 sudah memiliki implementasi aktif; BU-12 dan seterusnya menunggu pendahulu. Pengujian akses direncanakan di [ACL-10 hingga ACL-12](TEST_CASES.md#acl-rls-dan-otorisasi).
 
-**Aktif** — Implementasi [Beranda periode aktif](DESIGN.md#beranda-periode-aktif) dan histori berfilter sudah dibuat dalam BU-11. `npm run ci`, test database, RLS, dan E2E lulus. HOME-01 hingga HOME-06 belum diuji manual menyeluruh. Lihat hasil rinci di bawah.
+**Aktif** — Fondasi PWA shell, draf pemasukan/pengeluaran/transfer per user dan workspace, serta PIN lokal enam angka sudah diimplementasikan. Draf tidak dikirim otomatis; opsi rekening dan budget yang disimpan hanya nama serta ID, tanpa saldo. Jika hasil kirim belum pasti, UI mengunci payload dan memakai kunci idempotensi yang sama saat pengguna mencoba ulang. Logout menghapus draf dan PIN perangkat. Lint, typecheck, build, pemeriksaan service worker dan artefak PWA lulus. Uji alur putus koneksi/reconnect serta instalasi dan update pada perangkat belum dilakukan.
 
 ## Cara memperbarui
 
@@ -86,8 +86,8 @@
 | [BU-29](PLAN.md#bu-29-simpan-atau-hapus-foto-struk-privat) | Simpan atau hapus foto struk privat | Menunggu | — | — |
 | [BU-30](PLAN.md#bu-30-baca-laporan-satu-atau-beberapa-workspace) | Baca laporan satu atau beberapa workspace | Menunggu | — | — |
 | [BU-31](PLAN.md#bu-31-ekspor-laporan-terotorisasi) | Ekspor laporan terotorisasi | Menunggu | — | — |
-| [BU-32](PLAN.md#bu-32-lanjutkan-draf-tanpa-koneksi) | Lanjutkan draf tanpa koneksi | Menunggu | — | — |
-| [BU-33](PLAN.md#bu-33-pasang-pwa-dan-kunci-layar) | Pasang PWA dan kunci layar | Menunggu | — | — |
+| [BU-32](PLAN.md#bu-32-lanjutkan-draf-tanpa-koneksi) | Lanjutkan draf tanpa koneksi | Aktif | — | Draf pemasukan, pengeluaran dan transfer disimpan di `sessionStorage` per user/workspace; tidak ada posting otomatis. Data opsi lokal tidak memuat saldo. Hasil kirim belum pasti mempertahankan payload dan idempotency key. Lint/typecheck/build lulus; uji offline/reconnect, reload, logout, ganti user serta revoke masih pending. Data draf lokal belum dienkripsi. |
+| [BU-33](PLAN.md#bu-33-pasang-pwa-dan-kunci-layar) | Pasang PWA dan kunci layar | Aktif | K12 | PIN lokal PBKDF2 dengan salt acak, lock saat app masuk background, reset melalui logout; shell offline dan kontrol install/update sudah ada. Tidak menggantikan Auth/RLS. Masking angka belum ada; uji PIN gagal, background, install dan update pada perangkat masih pending. |
 | [BU-34](PLAN.md#bu-34-terima-push-tanpa-bocor-data) | Terima push tanpa bocor data | Keputusan | K09 | — |
 | [BU-35](PLAN.md#bu-35-cadangkan-dan-pulihkan-data) | Cadangkan dan pulihkan data | Keputusan | K10 | — |
 
