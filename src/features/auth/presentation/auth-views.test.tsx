@@ -67,7 +67,7 @@ function renderWithProviders(authService: AuthService, ui: React.ReactNode) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider authService={authService}>
-          <WorkspaceProvider service={createSupabaseWorkspaceService(getSupabaseBrowserClient)} enabled={false} userId={null}>
+          <WorkspaceProvider service={createSupabaseWorkspaceService(getSupabaseBrowserClient)} enabled={false} userId={null} offlineEncryptionKey={null}>
             {ui}
           </WorkspaceProvider>
         </AuthProvider>

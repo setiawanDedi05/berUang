@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
-import { clearOfflineWorkspace, offlineSessionKey } from '@/core';
+import { clearEncryptedOfflineWorkspace, clearOfflineWorkspace, listEncryptedOfflineRecords, putEncryptedOfflineRecord } from '@/core';
 
 interface WorkspaceContextValue {
   workspaces: Workspace[];
@@ -34,7 +34,7 @@ function canUseCachedWorkspaces(cause: unknown): boolean {
   return message.includes('network') || message.includes('fetch') || message.includes('timeout');
 }
 
-export function WorkspaceProvider({ service, enabled, userId, children }: { service: WorkspaceService; enabled: boolean; userId: string | null; children: ReactNode }) {
+export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionKey, children }: { service: WorkspaceService; enabled: boolean; userId: string | null; offlineEncryptionKey: CryptoKey | null; children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
@@ -55,18 +55,21 @@ export function WorkspaceProvider({ service, enabled, userId, children }: { serv
     setLoading(true);
     try {
       const next = await service.list();
-      const cached = userId
-        ? (() => { try { return JSON.parse(window.sessionStorage.getItem(offlineSessionKey(userId, null, 'workspaces')) ?? '[]') as Workspace[]; } catch { return []; } })()
-        : [];
-      if (userId) {
+      const cachedRecord = userId && offlineEncryptionKey
+        ? (await listEncryptedOfflineRecords<Workspace[]>(userId, '_account', 'workspace-list', offlineEncryptionKey)).find((record) => record.id === 'list')
+        : undefined;
+      if (userId && offlineEncryptionKey) {
+        const cached = cachedRecord?.value ?? [];
         const activeIds = new Set(next.map((item) => item.id));
-        cached.filter((item) => !activeIds.has(item.id)).forEach((item) => clearOfflineWorkspace(userId, item.id));
-        window.sessionStorage.setItem(offlineSessionKey(userId, null, 'workspaces'), JSON.stringify(next));
+        await Promise.all(cached.filter((item) => !activeIds.has(item.id)).map(async (item) => {
+          clearOfflineWorkspace(userId, item.id);
+          await clearEncryptedOfflineWorkspace(userId, item.id);
+        }));
+        await putEncryptedOfflineRecord(userId, '_account', 'workspace-list', 'list', next, offlineEncryptionKey);
       }
       setWorkspaces(next);
       const stored = typeof window !== 'undefined' ? window.localStorage.getItem(ACTIVE_KEY) : null;
       const selected = next.find((item) => item.id === stored) ?? next[0] ?? null;
-      if (userId && stored && selected && stored !== selected.id) clearOfflineWorkspace(userId, stored);
       setActiveId(selected?.id ?? null);
       if (selected) window.localStorage.setItem(ACTIVE_KEY, selected.id);
       if (selected) {
@@ -76,9 +79,23 @@ export function WorkspaceProvider({ service, enabled, userId, children }: { serv
       } else setMembers([]);
       setError(null);
     } catch (cause) {
-      const cached = userId && typeof window !== 'undefined'
-        ? (() => { try { return JSON.parse(window.sessionStorage.getItem(offlineSessionKey(userId, null, 'workspaces')) ?? '[]') as Workspace[]; } catch { return []; } })()
+      let cached = userId && offlineEncryptionKey
+        ? (await listEncryptedOfflineRecords<Workspace[]>(userId, '_account', 'workspace-list', offlineEncryptionKey).catch(() => [])).find((record) => record.id === 'list')?.value ?? []
         : [];
+      if (!cached.length && userId && offlineEncryptionKey) {
+        const legacyKey = `beruang:offline:${userId}:_account:workspaces`;
+        const legacy = window.sessionStorage.getItem(legacyKey);
+        if (legacy) {
+          try {
+            const parsed = JSON.parse(legacy) as Workspace[];
+            if (Array.isArray(parsed)) {
+              cached = parsed;
+              await putEncryptedOfflineRecord(userId, '_account', 'workspace-list', 'list', parsed, offlineEncryptionKey);
+              window.sessionStorage.removeItem(legacyKey);
+            }
+          } catch { /* Ignore malformed legacy cache. */ }
+        }
+      }
       if (cached.length && canUseCachedWorkspaces(cause)) {
         setWorkspaces(cached);
         const stored = window.localStorage.getItem(ACTIVE_KEY);
@@ -102,7 +119,7 @@ export function WorkspaceProvider({ service, enabled, userId, children }: { serv
         setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
       }
     } finally { setLoading(false); }
-  }, [enabled, service, userId]);
+  }, [enabled, offlineEncryptionKey, service, userId]);
 
   useEffect(() => { void reload(); }, [reload]);
 

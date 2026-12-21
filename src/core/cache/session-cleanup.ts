@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { deleteOfflineDatabase } from './offline-records';
 
 export type DraftChecker = () => boolean;
 
@@ -118,7 +119,7 @@ export function createSessionCleanup(queryClient: QueryClient): SessionCleanupPo
         clearStorageArea(window.sessionStorage, new Set());
       }
 
-      await Promise.all([clearUserIndexedDb(), clearUserCacheStorage()]);
+      await Promise.all([clearUserIndexedDb(), deleteOfflineDatabase(), clearUserCacheStorage()]);
 
       if (typeof document !== 'undefined') {
         document.title = 'berUang';

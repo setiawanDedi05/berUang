@@ -15,13 +15,14 @@ import {
   Toast,
 } from '@/shared';
 import { Trash2 } from 'lucide-react';
-import { getSupabaseBrowserClient, offlineSessionKey, registerDraftChecker } from '@/core';
+import { getSupabaseBrowserClient, listEncryptedOfflineRecords, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createAccountService, type Account } from '@/features/account';
 import { createBudgetService, type Budget } from '@/features/budget';
 import { createPeriodService } from '@/features/period';
 import { useWorkspace } from '@/features/workspace';
 import { usePwa } from '@/features/pwa';
+import { useAppLock } from '@/features/pwa';
 import { createTransactionService } from '../transaction-service';
 import { humanizeTransactionError } from '../transaction-errors';
 
@@ -44,6 +45,10 @@ interface TransactionDraft {
   key: string;
   payload: TransactionPayload;
   pending: boolean;
+}
+
+interface SavedTransactionDraft extends TransactionDraft {
+  draftId: string;
 }
 
 interface CachedTransactionOptions {
@@ -136,6 +141,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const { profile, session } = useAuth();
   const { active } = useWorkspace();
   const { online } = usePwa();
+  const { offlineEncryptionKey } = useAppLock();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [periodAvailable, setPeriodAvailable] = useState(false);
@@ -150,6 +156,8 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const [success, setSuccess] = useState(false);
   const [transactionKey, setTransactionKey] = useState('');
   const [pendingDraft, setPendingDraft] = useState<TransactionDraft | null>(null);
+  const [savedDrafts, setSavedDrafts] = useState<SavedTransactionDraft[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(null);
   const hasDraftRef = useRef(false);
   const dataRequestSequence = useRef(0);
@@ -172,6 +180,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
       accountId &&
       amountTotal > 0n &&
       !saving &&
+      (online || offlineEncryptionKey) &&
       Boolean(transactionKey) &&
       loadedDraftKey === draftStorageKey &&
       !hasInvalidSplit && (type === 'income' || total === amountTotal),
@@ -189,7 +198,21 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
 
   const loadData = useCallback(async (workspaceId: string, selectedDate: string, currentUserId: string) => {
     const requestId = ++dataRequestSequence.current;
-    const cached = parseCachedOptions(window.sessionStorage.getItem(offlineSessionKey(currentUserId, workspaceId, 'transaction-options')));
+    const cachedRecord = offlineEncryptionKey
+      ? (await listEncryptedOfflineRecords<CachedTransactionOptions>(currentUserId, workspaceId, 'transaction-options', offlineEncryptionKey).catch(() => [])).find((record) => record.id === 'options')
+      : undefined;
+    let cached = cachedRecord ? parseCachedOptions(JSON.stringify(cachedRecord.value)) : null;
+    if (!cached && offlineEncryptionKey) {
+      const legacyKey = offlineSessionKey(currentUserId, workspaceId, 'transaction-options');
+      const legacy = window.sessionStorage.getItem(legacyKey);
+      if (legacy) {
+        cached = parseCachedOptions(legacy);
+        if (cached) {
+          await putEncryptedOfflineRecord(currentUserId, workspaceId, 'transaction-options', 'options', cached, offlineEncryptionKey);
+          window.sessionStorage.removeItem(legacyKey);
+        }
+      }
+    }
     const applyCached = () => {
       if (!cached || selectedDate < cached.period.startDate || selectedDate > cached.period.endDate) return false;
       const nextAccounts: Account[] = cached.accounts.map((account) => ({ ...account, ownerLabel: null, balance: 0, version: 1, archivedAt: null }));
@@ -225,13 +248,15 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
           accounts: nextAccounts.filter((account) => !account.archivedAt).map(({ id, name, type: accountType }) => ({ id, name, type: accountType })),
           budgets: (nextOverview?.budgets ?? []).map(({ id, name }) => ({ id, name })),
         };
-        try { window.sessionStorage.setItem(offlineSessionKey(currentUserId, workspaceId, 'transaction-options'), JSON.stringify(safeOptions)); } catch { /* Offline drafts still work for the current page. */ }
+        if (offlineEncryptionKey) {
+          await putEncryptedOfflineRecord(currentUserId, workspaceId, 'transaction-options', 'options', safeOptions, offlineEncryptionKey);
+        }
       }
     } catch (cause) {
       if (isNetworkFailure(cause) && applyCached()) return;
       throw cause;
     }
-  }, [online]);
+  }, [offlineEncryptionKey, online]);
 
   useEffect(() => {
     if (!active) {
@@ -259,16 +284,87 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   }, [active, date, loadData, online, userId]);
 
   useEffect(() => {
-    if (!draftStorageKey) { setLoadedDraftKey(null); return; }
-    const saved = parseTransactionDraft(window.sessionStorage.getItem(draftStorageKey));
+    setEditingDraftId(null);
+    setPendingDraft(null);
+    if (!draftStorageKey) { setLoadedDraftKey(null); setSavedDrafts([]); return; }
+    if (!offlineEncryptionKey || !userId || !active) {
+      setLoadedDraftKey(draftStorageKey);
+      setSavedDrafts([]);
+      return;
+    }
+    let cancelled = false;
+    void listEncryptedOfflineRecords<SavedTransactionDraft[]>(userId, active.id, 'transaction-draft', offlineEncryptionKey)
+      .then(async (records) => {
+        if (cancelled) return;
+        const queue = records.find((record) => record.id === `${type}:queue`)?.value ?? [];
+        const valid = Array.isArray(queue) ? queue.flatMap((item) => {
+          if (!item || typeof item.draftId !== 'string') return [];
+          const parsed = parseTransactionDraft(JSON.stringify(item));
+          return parsed ? [{ ...parsed, draftId: item.draftId }] : [];
+        }) : [];
+        const legacyRaw = window.sessionStorage.getItem(draftStorageKey);
+        const legacyDraft = legacyRaw && legacyRaw !== '1' ? parseTransactionDraft(legacyRaw) : null;
+        if (legacyDraft) {
+          const migrated = { ...legacyDraft, draftId: crypto.randomUUID() };
+          valid.push(migrated);
+          await putEncryptedOfflineRecord(userId, active.id, 'transaction-draft', `${type}:queue`, valid, offlineEncryptionKey);
+        }
+        if (valid.length) window.sessionStorage.setItem(draftStorageKey, '1');
+        else window.sessionStorage.removeItem(draftStorageKey);
+        if (cancelled) return;
+        setSavedDrafts(valid);
+        setLoadedDraftKey(draftStorageKey);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSavedDrafts([]);
+          setLoadedDraftKey(draftStorageKey);
+          setError('Draf offline terenkripsi tidak dapat dibuka. Buka aplikasi dengan PIN lalu coba lagi.');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [active, draftStorageKey, offlineEncryptionKey, type, userId]);
+
+  const persistDraftQueue = useCallback(async (next: SavedTransactionDraft[]) => {
+    if (!userId || !active || !offlineEncryptionKey) throw new Error('Aktifkan PIN aplikasi untuk menyimpan draf offline terenkripsi.');
+    await putEncryptedOfflineRecord(userId, active.id, 'transaction-draft', `${type}:queue`, next, offlineEncryptionKey);
+    setSavedDrafts(next);
+    if (draftStorageKey) {
+      if (next.length) window.sessionStorage.setItem(draftStorageKey, '1');
+      else window.sessionStorage.removeItem(draftStorageKey);
+    }
+  }, [active, draftStorageKey, offlineEncryptionKey, type, userId]);
+
+  function openSavedDraft(draft: SavedTransactionDraft) {
+    setAccountId(draft.payload.accountId);
+    setAmount(draft.payload.amount);
+    setDate(draft.payload.date);
+    setNote(draft.payload.note);
+    setSplits(draft.payload.splits);
+    setTransactionKey(draft.key);
+    setPendingDraft(draft.pending ? draft : null);
+    setEditingDraftId(draft.draftId);
+  }
+
+  async function removeSavedDraft(draftId: string) {
+    await persistDraftQueue(savedDrafts.filter((draft) => draft.draftId !== draftId));
+    if (editingDraftId === draftId) {
+      setEditingDraftId(null);
+      setPendingDraft(null);
+      resetForm();
+    }
+  }
+
+  /* The form is kept in memory until the user explicitly saves an offline draft. */
+  useEffect(() => {
+    if (!draftStorageKey) return;
     const today = new Date().toISOString().slice(0, 10);
-    setAccountId(saved?.payload.accountId ?? '');
-    setAmount(saved?.payload.amount ?? '0');
-    setDate(saved?.payload.date ?? today);
-    setNote(saved?.payload.note ?? '');
-    setSplits(saved?.payload.splits ?? [emptySplit()]);
-    setTransactionKey(saved?.key ?? crypto.randomUUID());
-    setPendingDraft(saved?.pending ? saved : null);
+    setAccountId('');
+    setAmount('0');
+    setDate(today);
+    setNote('');
+    setSplits([emptySplit()]);
+    setTransactionKey(crypto.randomUUID());
     setLoadedDraftKey(draftStorageKey);
   }, [draftStorageKey]);
 
@@ -276,20 +372,10 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const draftIsDirty = Boolean(accountId || amountTotal > 0n || note.trim() || splits.some((split) => split.itemName.trim() || split.budgetId || toBigInt(split.amount) > 0n));
 
   useEffect(() => {
-    hasDraftRef.current = draftIsDirty || Boolean(pendingDraft);
-  }, [draftIsDirty, pendingDraft]);
+    hasDraftRef.current = draftIsDirty || Boolean(pendingDraft) || savedDrafts.length > 0;
+  }, [draftIsDirty, pendingDraft, savedDrafts.length]);
 
   useEffect(() => registerDraftChecker(() => hasDraftRef.current), []);
-
-  useEffect(() => {
-    if (!draftStorageKey || loadedDraftKey !== draftStorageKey) return;
-    if (!draftIsDirty && !pendingDraft) {
-      window.sessionStorage.removeItem(draftStorageKey);
-      return;
-    }
-    const draft: TransactionDraft = pendingDraft ?? { version: 1, key: transactionKey, payload: draftPayload, pending: false };
-    try { window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft)); } catch { setError('Draf tidak dapat disimpan di perangkat. Ruang penyimpanan browser mungkin penuh.'); }
-  }, [draftIsDirty, draftPayload, draftStorageKey, loadedDraftKey, pendingDraft, transactionKey]);
 
   useEffect(() => {
     if (!error && !success) return;
@@ -315,27 +401,29 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
         return;
       }
       try {
-        window.sessionStorage.setItem(draftStorageKey, JSON.stringify({ version: 1, key: transactionKey, payload: draftPayload, pending: false } satisfies TransactionDraft));
+        if (!offlineEncryptionKey) throw new Error('PIN required');
+        const draftId = editingDraftId ?? crypto.randomUUID();
+        const nextDraft: SavedTransactionDraft = { draftId, version: 1, key: transactionKey, payload: draftPayload, pending: false };
+        await persistDraftQueue([...savedDrafts.filter((draft) => draft.draftId !== draftId), nextDraft]);
+        setEditingDraftId(null);
+        setPendingDraft(null);
+        resetForm();
         setError(null);
         setSuccess(true);
       } catch {
-        setError('Draf tidak dapat disimpan di perangkat. Ruang penyimpanan browser mungkin penuh.');
+        setError('Aktifkan PIN aplikasi dan pastikan penyimpanan perangkat tersedia untuk menyimpan draf terenkripsi.');
       }
       return;
     }
     const payload = pendingDraft?.payload ?? draftPayload;
     const key = pendingDraft?.key ?? transactionKey;
-    if (!pendingDraft) {
-      const nextPending: TransactionDraft = { version: 1, key, payload, pending: true };
-      try {
-        if (!draftStorageKey) throw new Error('scope missing');
-        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(nextPending));
-      } catch {
-        setError('Draf pengiriman tidak dapat diamankan di perangkat. Coba lagi setelah penyimpanan browser tersedia.');
-        return;
-      }
-      setPendingDraft(nextPending);
+    const draftId = editingDraftId ?? crypto.randomUUID();
+    const nextPending: SavedTransactionDraft = { draftId, version: 1, key, payload, pending: true };
+    if (offlineEncryptionKey) {
+      try { await persistDraftQueue([...savedDrafts.filter((draft) => draft.draftId !== draftId), nextPending]); }
+      catch { setError('Draf pengiriman tidak dapat diamankan. Transaksi belum dikirim.'); return; }
     }
+    setPendingDraft(nextPending);
     setSaving(true);
     setError(null);
     const service = createTransactionService(getSupabaseBrowserClient);
@@ -356,17 +444,28 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
               amount: split.amount,
             })),
       });
+      if (offlineEncryptionKey) {
+        await persistDraftQueue(savedDrafts.filter((draft) => draft.draftId !== draftId));
+      }
+      setEditingDraftId(null);
       setPendingDraft(null);
       resetForm();
       setSuccess(true);
       void loadData(active.id, date, userId).catch(() => setError('Transaksi tersimpan. Ringkasan belum berhasil diperbarui.'));
     } catch (cause) {
       if (isDefinitePostRejection(cause)) {
+        const nextKey = crypto.randomUUID();
         setPendingDraft(null);
-        setTransactionKey(crypto.randomUUID());
+        setTransactionKey(nextKey);
+        if (offlineEncryptionKey) {
+          const rejectedDraft: SavedTransactionDraft = { draftId, version: 1, key: nextKey, payload, pending: false };
+          await persistDraftQueue([...savedDrafts.filter((draft) => draft.draftId !== draftId), rejectedDraft]);
+          setEditingDraftId(draftId);
+        }
         setError(humanizeTransactionError(cause));
       } else {
-        setPendingDraft({ version: 1, key, payload, pending: true });
+        setPendingDraft(nextPending);
+        setEditingDraftId(draftId);
         setError('Hasil kirim belum pasti. Draf dikunci dan akan dicoba ulang dengan kunci yang sama.');
       }
     } finally {
@@ -389,12 +488,30 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
               <LoadingState label={`Memuat workspace ${active?.name ?? ''}...`} />
             </div>
           ) : null}
+          {savedDrafts.length ? (
+            <Card>
+              <h2 className="text-base font-semibold">Draf tersimpan ({savedDrafts.length})</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Draf terenkripsi di perangkat. Pilih untuk melanjutkan atau kirim setelah online.</p>
+              <ul className="mt-3 flex flex-col gap-2">
+                {savedDrafts.map((draft) => (
+                  <li key={draft.draftId} className="flex items-center gap-2 rounded-xl border p-3">
+                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openSavedDraft(draft)}>
+                      <span className="block truncate text-sm font-medium">{formatAmount(draft.payload.amount)} · {formatDisplayDate(draft.payload.date)}</span>
+                      <span className="block text-xs text-muted-foreground">{draft.pending ? 'Hasil kirim belum pasti' : draft.payload.note || 'Tanpa catatan'}</span>
+                    </button>
+                    <Button type="button" variant="ghost" size="sm" aria-label="Hapus draf" onClick={() => void removeSavedDraft(draft.draftId)}>Hapus</Button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
           <Card>
             <h2 className="text-lg font-semibold">
               {type === 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'}
             </h2>
             <div className="mt-4 flex flex-col gap-4">
-              {!online && draftIsDirty && !pendingDraft ? <Alert title="Draf disimpan di perangkat">Anda sedang offline. Draf ini belum mengubah saldo. Setelah koneksi pulih, periksa lagi lalu kirim secara manual.</Alert> : null}
+              {!online && !offlineEncryptionKey ? <Alert title="PIN diperlukan untuk draf offline">Aktifkan PIN aplikasi saat online agar draf dapat disimpan terenkripsi di perangkat.</Alert> : null}
+              {!online && draftIsDirty && !pendingDraft ? <Alert title="Belum menjadi transaksi">Tekan “Simpan draf offline” untuk menaruh isian ke antrean terenkripsi. Saldo belum berubah.</Alert> : null}
               {pendingDraft ? (
                 <div className="flex flex-col gap-4">
                   <Alert title="Hasil pengiriman belum pasti">Draf dikunci agar percobaan ulang mengirim data yang sama dengan kunci idempotensi yang sama. Tidak ada pengiriman otomatis.</Alert>
@@ -408,6 +525,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 </div>
               ) : <>
               {active && !dataLoading && activeAccounts.length === 0 ? (
+                !online ? <Alert title="Referensi rekening belum tersimpan">Sambungkan internet saat PIN terbuka agar rekening dapat dicache terenkripsi untuk dipakai offline.</Alert> :
                 <Alert title="Rekening belum tersedia">
                   Tambahkan rekening terlebih dahulu sebelum mencatat transaksi.{' '}
                   <Link
@@ -419,6 +537,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 </Alert>
               ) : null}
               {active && !dataLoading && !periodAvailable ? (
+                !online ? <Alert title="Referensi offline belum tersedia">Sambungkan internet saat PIN terbuka untuk memuat periode dan budget sebelum offline.</Alert> :
                 <Alert title="Periode belum diatur">
                   Atur periode terlebih dahulu sebelum mencatat transaksi.{' '}
                   <Link
@@ -551,7 +670,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
             <Toast message={error} />
           ) : null}
           {success ? (
-            <Toast message={online ? 'Transaksi berhasil disimpan' : 'Draf tersimpan di perangkat; saldo belum berubah'} tone="success" />
+            <Toast message={online ? 'Transaksi berhasil disimpan' : 'Draf terenkripsi tersimpan; saldo belum berubah'} tone="success" />
           ) : null}
 
         </div>
