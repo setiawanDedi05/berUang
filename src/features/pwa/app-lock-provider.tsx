@@ -7,12 +7,14 @@ interface PinRecord {
   version: 1;
   salt: string;
   hash: string;
+  encryptionSalt?: string;
 }
 
 interface AppLockContextValue {
   ready: boolean;
   configured: boolean;
   locked: boolean;
+  offlineEncryptionKey: CryptoKey | null;
   lock: () => void;
   configure: (pin: string) => Promise<void>;
   unlock: (pin: string) => Promise<boolean>;
@@ -45,13 +47,21 @@ function readRecord(userId: string): PinRecord | null {
   if (value.version !== 1 || typeof value.salt !== 'string' || typeof value.hash !== 'string') {
     throw new Error('Konfigurasi PIN lokal rusak. Keluar lalu masuk kembali untuk menghapusnya.');
   }
-  return { version: 1, salt: value.salt, hash: value.hash };
+  return { version: 1, salt: value.salt, hash: value.hash, encryptionSalt: typeof value.encryptionSalt === 'string' ? value.encryptionSalt : undefined };
+}
+
+async function deriveOfflineKey(pin: string, salt: Uint8Array): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const saltBuffer = new ArrayBuffer(salt.byteLength);
+  new Uint8Array(saltBuffer).set(salt);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: saltBuffer, iterations: ITERATIONS }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 export function AppLockProvider({ userId, onReset, children }: { userId: string | null; onReset: () => Promise<void>; children: ReactNode }) {
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [record, setRecord] = useState<PinRecord | null>(null);
   const [locked, setLocked] = useState(false);
+  const [offlineEncryptionKey, setOfflineEncryptionKey] = useState<CryptoKey | null>(null);
   const [lockError, setLockError] = useState<string | null>(null);
   const ready = !userId || loadedUserId === userId;
 
@@ -60,9 +70,11 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
       setLoadedUserId(null);
       setRecord(null);
       setLocked(false);
+      setOfflineEncryptionKey(null);
       setLockError(null);
       return;
     }
+    setOfflineEncryptionKey(null);
     try {
       const saved = readRecord(userId);
       setRecord(saved);
@@ -79,23 +91,31 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
   useEffect(() => {
     if (!userId || !record) return;
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') setLocked(true);
+      if (document.visibilityState === 'hidden') {
+        setLocked(true);
+        setOfflineEncryptionKey(null);
+      }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [record, userId]);
 
   const lock = useCallback(() => {
-    if (record) setLocked(true);
+    if (record) {
+      setLocked(true);
+      setOfflineEncryptionKey(null);
+    }
   }, [record]);
 
   const configure = useCallback(async (pin: string) => {
     if (!userId || !/^\d{6}$/.test(pin)) throw new Error('PIN harus terdiri dari 6 angka.');
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    const nextRecord: PinRecord = { version: 1, salt: toBase64(salt), hash: toBase64(await deriveHash(pin, salt)) };
+    const encryptionSalt = crypto.getRandomValues(new Uint8Array(16));
+    const nextRecord: PinRecord = { version: 1, salt: toBase64(salt), hash: toBase64(await deriveHash(pin, salt)), encryptionSalt: toBase64(encryptionSalt) };
     window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(nextRecord));
     setRecord(nextRecord);
     setLocked(true);
+    setOfflineEncryptionKey(null);
     setLockError(null);
   }, [userId]);
 
@@ -108,6 +128,14 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
       let difference = 0;
       for (let index = 0; index < actual.length; index += 1) difference |= (actual[index] ?? 0) ^ (expected[index] ?? 0);
       if (difference !== 0) return false;
+      let encryptionSalt = record.encryptionSalt;
+      if (!encryptionSalt) {
+        encryptionSalt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+        window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify({ ...record, encryptionSalt } satisfies PinRecord));
+        setRecord({ ...record, encryptionSalt });
+      }
+      const nextKey = await deriveOfflineKey(pin, fromBase64(encryptionSalt));
+      setOfflineEncryptionKey(nextKey);
       setLocked(false);
       setLockError(null);
       return true;
@@ -115,16 +143,17 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
       setLockError('PIN lokal tidak dapat diverifikasi. Keluar lalu masuk kembali untuk reset.');
       return false;
     }
-  }, [record]);
+  }, [record, userId]);
 
   const value = useMemo<AppLockContextValue>(() => ({
     ready,
     configured: Boolean(record),
     locked: Boolean(userId && record && locked),
+    offlineEncryptionKey: locked ? null : offlineEncryptionKey,
     lock,
     configure,
     unlock,
-  }), [configure, lock, locked, ready, record, unlock, userId]);
+  }), [configure, lock, locked, offlineEncryptionKey, ready, record, unlock, userId]);
 
   return (
     <AppLockContext.Provider value={value}>

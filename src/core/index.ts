@@ -9,3 +9,13 @@ export {
   type DraftChecker,
 } from './cache/session-cleanup';
 export { offlineSessionKey, clearOfflineWorkspace } from './cache/offline-scope';
+export {
+  putEncryptedOfflineRecord,
+  listEncryptedOfflineRecords,
+  deleteEncryptedOfflineRecord,
+  clearEncryptedOfflineWorkspace,
+  clearEncryptedOfflineUser,
+  deleteOfflineDatabase,
+  type OfflineRecord,
+  type OfflineRecordKind,
+} from './cache/offline-records';

@@ -43,7 +43,7 @@ export function AppLockControls() {
           <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <h2 id="app-lock-heading" className="text-lg font-semibold">Kunci aplikasi</h2>
-            <p className="mt-1 text-sm text-muted-foreground">PIN 6 angka disimpan sebagai verifikasi lokal di perangkat ini. Aplikasi terkunci saat berpindah ke aplikasi lain. PIN tidak menggantikan login.</p>
+            <p className="mt-1 text-sm text-muted-foreground">PIN 6 angka melindungi kunci enkripsi draf offline di perangkat ini. Aplikasi terkunci saat berpindah ke aplikasi lain. PIN tidak menggantikan login.</p>
             {configured ? <Button className="mt-3" type="button" variant="secondary" onClick={lock}>Kunci aplikasi sekarang</Button> : <Button className="mt-3" type="button" onClick={() => { setOpen(true); setError(null); }}>Aktifkan PIN aplikasi</Button>}
             {configured ? <p className="mt-2 text-xs text-muted-foreground">Untuk reset PIN, keluar dari akun di perangkat ini.</p> : null}
           </div>
@@ -51,7 +51,7 @@ export function AppLockControls() {
       </Card>
 
       <Dialog open={open} onClose={() => { if (!saving) setOpen(false); }} title="Aktifkan kunci aplikasi">
-        <p className="text-sm text-muted-foreground">Buat PIN 6 angka. PIN hanya disimpan di perangkat ini dan tidak dikirim ke server.</p>
+        <p className="text-sm text-muted-foreground">Buat PIN 6 angka. PIN hanya dipakai di perangkat untuk membuka kunci draf offline terenkripsi dan tidak dikirim ke server.</p>
         <div className="mt-4 flex flex-col gap-3">
           <Input label="PIN baru" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={pin} onChange={(event) => setPin(event.target.value.replace(/[^0-9]/g, ''))} />
           <Input label="Ulangi PIN" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value.replace(/[^0-9]/g, ''))} />

@@ -35,7 +35,7 @@ Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk a
 
 ## K12
 
-**App lock perangkat** — Gunakan PIN lokal enam angka. Kunci aplikasi ketika dokumen masuk background. PIN hanya untuk mengunci UI pada perangkat ini, tidak menggantikan autentikasi atau RLS. Reset PIN melalui logout yang juga menghapus data sesi lokal. Push dan backup tetap menunggu keputusan K09 dan K10.
+**App lock dan draf offline** — Gunakan PIN lokal enam angka. Kunci aplikasi ketika dokumen masuk background. PIN membuka kunci AES-GCM untuk cache rekening/budget dan antrean draf di IndexedDB; material kunci hanya berada di memori saat terbuka. PIN tidak menggantikan autentikasi atau RLS. Draf offline mewajibkan PIN. Reset PIN melalui logout yang juga menghapus data lokal. Push dan backup tetap menunggu keputusan K09 dan K10.
 
 ## Jejak verifikasi
 
