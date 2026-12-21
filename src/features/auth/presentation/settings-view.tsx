@@ -7,6 +7,7 @@ import { Card, Alert, AppShell, Button, Dialog, useTheme, type ThemePreference }
 import { useAuth } from './auth-context';
 import { RequireAuth } from './auth-guard';
 import { useWorkspace } from '@/features/workspace';
+import { AppLockControls, PwaControls } from '@/features/pwa';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'Sistem', icon: Monitor },
@@ -126,6 +127,9 @@ export function SettingsView() {
               })}
             </div>
           </Card>
+
+          <PwaControls />
+          <AppLockControls />
 
           {/* Logout section */}
           <Card aria-labelledby="session-heading">

@@ -33,6 +33,10 @@ Hak transaksi bersama, alokasi manual, transfer budget, setor dan tarik tabungan
 
 Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk alokasi dan Total saldo di Beranda mencakup rekening aktif `cash`, `bank` dan `e_wallet`. Kecualikan kredit, rekening arsip, piutang dan akun lawan. Untuk menghitung dana bebas dan defisit, ikuti [B1–B2](DATABASE.md#budget-dan-periode). Verifikasi dengan [HOME-03](TEST_CASES.md#home-beranda).
 
+## K12
+
+**App lock perangkat** — Gunakan PIN lokal enam angka. Kunci aplikasi ketika dokumen masuk background. PIN hanya untuk mengunci UI pada perangkat ini, tidak menggantikan autentikasi atau RLS. Reset PIN melalui logout yang juga menghapus data sesi lokal. Push dan backup tetap menunggu keputusan K09 dan K10.
+
 ## Jejak verifikasi
 
 | Keputusan | [Tugas](PLAN.md) | [Kasus P0](TEST_CASES.md#acl-rls-dan-otorisasi) untuk AC2 dan BU-37 |

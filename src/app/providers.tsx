@@ -8,6 +8,7 @@ import {
   getSupabaseBrowserClient,
 } from '@/core';
 import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
+import { AppLockProvider, PwaProvider } from '@/features/pwa';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
 import { ThemeProvider } from '@/shared';
 
@@ -23,12 +24,22 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={composition.queryClient}>
       <ThemeProvider>
-        <AuthProvider authService={composition.authService}>
-          <WorkspaceGate service={composition.workspaceService}>{children}</WorkspaceGate>
-        </AuthProvider>
+        <PwaProvider>
+          <AuthProvider authService={composition.authService}>
+            <AppLockGate>
+              <WorkspaceGate service={composition.workspaceService}>{children}</WorkspaceGate>
+            </AppLockGate>
+          </AuthProvider>
+        </PwaProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
+}
+
+function AppLockGate({ children }: { children: ReactNode }) {
+  const { status, session, signOut } = useAuth();
+  const userId = status === 'authenticated' ? session?.user.id ?? null : null;
+  return <AppLockProvider userId={userId} onReset={signOut}>{children}</AppLockProvider>;
 }
 
 function WorkspaceGate({ service, children }: { service: ReturnType<typeof createSupabaseWorkspaceService>; children: ReactNode }) {

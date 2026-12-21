@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171717" />
+    <title>BerUang sedang offline</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { display: grid; min-height: 100vh; margin: 0; place-items: center; background: #fafafa; color: #171717; }
+      main { max-width: 26rem; padding: 2rem; text-align: center; }
+      h1 { font-size: 1.5rem; }
+      p { color: #575757; line-height: 1.6; }
+      button { min-height: 2.75rem; padding: .7rem 1rem; border: 0; border-radius: .6rem; background: #171717; color: white; font: inherit; font-weight: 600; }
+      @media (prefers-color-scheme: dark) { body { background: #121212; color: #fafafa; } p { color: #bbb; } button { background: #fafafa; color: #171717; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Anda sedang offline</h1>
+      <p>BerUang belum dapat terhubung. Periksa koneksi lalu coba lagi. Transaksi keuangan hanya bisa dikirim saat online.</p>
+      <button type="button" onclick="location.reload()">Coba lagi</button>
+    </main>
+  </body>
+</html>
