@@ -11,3 +11,4 @@ export { DateRangePicker } from './ui/date-range-picker';
 export { Select } from './ui/select';
 export { LoadingState } from './ui/loading-state';
 export { Toast } from './ui/toast';
+export { formatDisplayDate, formatDisplayDateRange } from './lib/date-format';

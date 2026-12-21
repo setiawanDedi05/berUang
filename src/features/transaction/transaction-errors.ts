@@ -29,6 +29,9 @@ export function humanizeTransactionError(cause: unknown): string {
   if (message.includes('INVALID_AMOUNT')) {
     return 'Nominal transaksi tidak valid atau melebihi batas yang diperbolehkan.';
   }
+  if (message.includes('ACCOUNT_PERIOD_MISMATCH')) {
+    return 'Pilih rekening yang tersedia pada periode tanggal transaksi.';
+  }
   if (message.includes('FORBIDDEN')) {
     return 'Anda tidak memiliki izin untuk mencatat transaksi di workspace ini.';
   }
@@ -62,6 +65,9 @@ export function humanizeTransferError(cause: unknown): string {
   }
   if (message.includes('FORBIDDEN')) {
     return 'Anda tidak memiliki izin untuk transfer di workspace ini.';
+  }
+  if (message.includes('ACCOUNT_PERIOD_MISMATCH')) {
+    return 'Rekening sumber dan tujuan harus tersedia pada periode transfer.';
   }
   if (message.includes('INVALID_REQUEST')) {
     return 'Rekening sumber dan tujuan harus berbeda, aktif, dan berada di workspace yang sama.';

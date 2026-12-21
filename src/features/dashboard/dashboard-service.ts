@@ -27,7 +27,7 @@ export function createDashboardService(getClient: () => SupabaseClient | null) {
         await Promise.all([
           client.rpc('get_dashboard', { p_request: request }),
           client.rpc('get_budget_overview', { p_request: request }),
-          client.rpc('list_accounts', { p_request: { workspace_id: workspaceId } }),
+          client.rpc('list_accounts', { p_request: request }),
           client.rpc('list_transactions', { p_request: { ...request, limit: 100 } }),
           client.from('v_members').select('user_id,display_name').eq('workspace_id', workspaceId).eq('status', 'active'),
         ]);

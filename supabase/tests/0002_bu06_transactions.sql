@@ -22,10 +22,16 @@ INSERT INTO public.periods (workspace_id, start_date, end_date)
 VALUES ('11111111-aaaa-4111-8111-111111111111', '2026-12-01', '2026-12-31')
 ON CONFLICT (workspace_id, start_date, end_date) DO NOTHING;
 
-INSERT INTO public.accounts (id, workspace_id, name, type)
-VALUES
-  ('22222222-aaaa-4222-8222-222222222222', '11111111-aaaa-4111-8111-111111111111', 'Kas utama', 'cash'),
-  ('33333333-aaaa-4333-8333-333333333333', '11111111-aaaa-4111-8111-111111111111', 'Kas race', 'cash')
+INSERT INTO public.accounts (id, workspace_id, period_id, name, type)
+SELECT fixture.account_id, '11111111-aaaa-4111-8111-111111111111', p.id,
+       fixture.name, 'cash'
+FROM public.periods AS p
+CROSS JOIN (VALUES
+  ('22222222-aaaa-4222-8222-222222222222'::uuid, 'Kas utama'),
+  ('33333333-aaaa-4333-8333-333333333333'::uuid, 'Kas race')
+) AS fixture(account_id, name)
+WHERE p.workspace_id = '11111111-aaaa-4111-8111-111111111111'
+  AND p.start_date = '2026-12-01' AND p.end_date = '2026-12-31'
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.categories (id, workspace_id, name)

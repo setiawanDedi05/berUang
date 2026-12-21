@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { Archive, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
-import { createPeriodService } from '@/features/period';
+import { createPeriodService, type Period } from '@/features/period';
 import { useWorkspace } from '@/features/workspace';
-import { Alert, AppShell, Button, Card, Dialog, Input, LoadingState, Select, Toast } from '@/shared';
+import { Alert, AppShell, Button, Card, Dialog, formatDisplayDateRange, Input, LoadingState, Select, Toast } from '@/shared';
 import { createAccountService, type Account } from '../account-service';
 
 const ACCOUNT_TYPES = [
@@ -30,6 +30,12 @@ function rupiah(value: string | number): string {
   return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
 }
 
+function localDate(timezone: string): string {
+  const dateParts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).formatToParts(new Date());
+  const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+  return `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+}
+
 function accountError(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause ?? '');
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
@@ -45,8 +51,9 @@ export function AccountsView() {
   const { profile, session } = useAuth();
   const { active } = useWorkspace();
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [periods, setPeriods] = useState<Period[]>([]);
   const [loading, setLoading] = useState(false);
-  const [periodAvailable, setPeriodAvailable] = useState(false);
+  const [periodId, setPeriodId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -63,11 +70,12 @@ export function AccountsView() {
   const [reconciling, setReconciling] = useState(false);
   const requestSequence = useRef(0);
 
-  const loadAccounts = useCallback(async () => {
+  const loadAccounts = useCallback(async (requestedPeriodId?: string) => {
     const requestId = ++requestSequence.current;
     if (!active) {
       setAccounts([]);
-      setPeriodAvailable(false);
+      setPeriods([]);
+      setPeriodId(null);
       setError(null);
       setLoading(false);
       return;
@@ -75,17 +83,21 @@ export function AccountsView() {
     setLoading(true);
     setError(null);
     setAccounts([]);
-    setPeriodAvailable(false);
     try {
-      const [nextAccounts, periods] = await Promise.all([
-        createAccountService(getSupabaseBrowserClient).list(active.id),
-        createPeriodService(getSupabaseBrowserClient).list(active.id),
-      ]);
-      const dateParts = new Intl.DateTimeFormat('en-CA', { timeZone: active.timezone }).formatToParts(new Date());
-      const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-      const today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+      const nextPeriods = await createPeriodService(getSupabaseBrowserClient).list(active.id);
+      const today = localDate(active.timezone);
       if (requestId !== requestSequence.current) return;
-      setPeriodAvailable(periods.some((period) => period.status === 'open' && period.startDate <= today && period.endDate >= today));
+      const currentPeriod = nextPeriods.find((period) => period.status === 'open' && period.startDate <= today && period.endDate >= today);
+      const upcomingPeriod = nextPeriods
+        .filter((period) => period.status === 'open' && period.startDate > today)
+        .sort((left, right) => left.startDate.localeCompare(right.startDate))[0];
+      const selectedPeriod = nextPeriods.find((period) => period.id === requestedPeriodId)
+        ?? currentPeriod ?? upcomingPeriod ?? nextPeriods[0];
+      const nextAccounts = selectedPeriod
+        ? await createAccountService(getSupabaseBrowserClient).list(active.id, selectedPeriod.id)
+        : [];
+      setPeriods(nextPeriods);
+      setPeriodId(selectedPeriod?.id ?? null);
       setAccounts(nextAccounts);
     } catch (cause) {
       if (requestId === requestSequence.current) setError(accountError(cause, 'Rekening gagal dimuat.'));
@@ -104,10 +116,15 @@ export function AccountsView() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const today = active ? localDate(active.timezone) : '';
+  const selectedPeriod = periods.find((period) => period.id === periodId) ?? null;
+  const periodAvailable = Boolean(selectedPeriod);
+  const periodEditable = Boolean(selectedPeriod && selectedPeriod.status === 'open' && selectedPeriod.endDate >= today);
+  const currentPeriodSelected = Boolean(selectedPeriod && selectedPeriod.startDate <= today && selectedPeriod.endDate >= today);
   const activeAccounts = useMemo(() => accounts.filter((account) => !account.archivedAt), [accounts]);
   const archivedAccounts = useMemo(() => accounts.filter((account) => account.archivedAt), [accounts]);
-  const canManage = Boolean(active && periodAvailable && !active.archivedAt && active.role === 'owner');
-  const canReconcile = Boolean(active && periodAvailable && !active.archivedAt);
+  const canManage = Boolean(active && periodEditable && !active.archivedAt && active.role === 'owner');
+  const canReconcile = Boolean(active && currentPeriodSelected && selectedPeriod?.status === 'open' && !active.archivedAt);
 
   function openCreate() {
     setEditId(null);
@@ -138,18 +155,19 @@ export function AccountsView() {
   }
 
   async function saveAccount() {
-    if (!active || !name.trim() || saving) return;
+    if (!active || !periodId || !name.trim() || saving) return;
     setSaving(true);
     try {
-      await createAccountService(getSupabaseBrowserClient).create(active.id, {
+      await createAccountService(getSupabaseBrowserClient).create(active.id, periodId, {
         accountId: editId ?? undefined,
         name: name.trim(),
         type,
         ownerLabel: ownerLabel.trim(),
         amount: editId ? '0' : openingBalance,
+        openingDate: selectedPeriod?.startDate ?? '',
         key: crypto.randomUUID(),
       });
-      await loadAccounts();
+      await loadAccounts(periodId);
       setFormOpen(false);
       setToast(editId ? 'Rekening diperbarui' : 'Rekening ditambahkan');
     } catch (cause) {
@@ -165,7 +183,7 @@ export function AccountsView() {
     try {
       await createAccountService(getSupabaseBrowserClient).archive(active.id, archiveTarget.id);
       setArchiveTarget(null);
-      await loadAccounts();
+      await loadAccounts(periodId ?? undefined);
       setToast('Rekening diarsipkan');
     } catch (cause) {
       setError(accountError(cause, 'Rekening gagal dihapus.'));
@@ -187,7 +205,7 @@ export function AccountsView() {
       });
       setReconcileTarget(null);
       setToast('Saldo rekening direkonsiliasi');
-      await loadAccounts();
+      await loadAccounts(periodId ?? undefined);
     } catch (cause) {
       setError(accountError(cause, 'Rekonsiliasi rekening gagal.'));
     } finally {
@@ -215,9 +233,28 @@ export function AccountsView() {
                 </Button>
               ) : null}
             </div>
+            {periods.length ? (
+              <div className="mt-4 max-w-sm">
+                <Select
+                  label="Periode rekening"
+                  value={periodId ?? ''}
+                  onValueChange={(value) => { setPeriodId(value); void loadAccounts(value); }}
+                  options={[...periods]
+                    .sort((left, right) => right.startDate.localeCompare(left.startDate))
+                    .map((period) => ({
+                      value: period.id,
+                      label: `${formatDisplayDateRange(period.startDate, period.endDate)}${period.status === 'closed' ? ' · Selesai' : ''}`,
+                    }))}
+                />
+                {selectedPeriod && selectedPeriod.startDate > today ? (
+                  <p className="mt-2 text-xs text-muted-foreground">Saldo rekening periode ini dimulai dari Rp0. Saldo awal dapat dicatat untuk periode ini.</p>
+                ) : null}
+                {selectedPeriod && !periodEditable ? <p className="mt-2 text-xs text-muted-foreground">Periode lampau hanya dapat dilihat.</p> : null}
+              </div>
+            ) : null}
             {!loading && active && !periodAvailable ? (
               <div className="mt-4">
-                <Alert title="Belum ada periode aktif">
+                <Alert title="Belum ada periode terbuka">
                   Atur periode terlebih dahulu sebelum melihat atau mengelola rekening.{' '}
                   {active.role === 'owner' ? <Link className="font-semibold underline" href="/settings/workspace/">Atur periode</Link> : 'Hubungi owner untuk mengatur periode.'}
                 </Alert>

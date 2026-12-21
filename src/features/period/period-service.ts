@@ -42,5 +42,33 @@ export function createPeriodService(getClient: () => SupabaseClient | null) {
       });
       if (error) throw error;
     },
+    async deleteFuture(workspaceId: string, periodId: string) {
+      const client = getClient();
+      if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+      const getCurrentVersions = async () => {
+        const [workspaceResult, periodResult] = await Promise.all([
+          client.from('v_my_workspaces').select('workspace_version').eq('workspace_id', workspaceId).maybeSingle(),
+          client.from('v_periods').select('version').eq('workspace_id', workspaceId).eq('id', periodId).maybeSingle(),
+        ]);
+        if (workspaceResult.error) throw workspaceResult.error;
+        if (periodResult.error) throw periodResult.error;
+        if (!workspaceResult.data || !periodResult.data) throw new Error('Periode tidak ditemukan. Muat ulang lalu coba lagi.');
+        return {
+          workspaceVersion: Number(workspaceResult.data.workspace_version),
+          periodVersion: Number(periodResult.data.version),
+        };
+      };
+      const remove = async (versions: { workspaceVersion: number; periodVersion: number }) => client.rpc('delete_future_period', {
+        p_request: {
+          workspace_id: workspaceId,
+          period_id: periodId,
+          period_version: versions.periodVersion,
+          workspace_version: versions.workspaceVersion,
+        },
+      });
+      let result = await remove(await getCurrentVersions());
+      if (result.error?.message.includes('STALE_VERSION')) result = await remove(await getCurrentVersions());
+      if (result.error) throw result.error;
+    },
   };
 }

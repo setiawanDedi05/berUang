@@ -10,7 +10,7 @@ import type { Account } from '@/features/account';
 import type { Budget } from '@/features/budget';
 import { createPeriodService, type Period } from '@/features/period';
 import { createTransactionService, TransferDialog, type Transaction } from '@/features/transaction';
-import { AppShell, Button, Card, Dialog, LoadingState, Toast } from '@/shared';
+import { AppShell, Button, Card, Dialog, formatDisplayDateRange, LoadingState, Toast } from '@/shared';
 import { createDashboardService, type DashboardSnapshot } from '../dashboard-service';
 
 function idr(value: number): string {
@@ -126,7 +126,7 @@ export function DashboardView() {
   return <RequireAuth><AppShell title="Beranda" userLabel={displayName}>
     <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
       <section className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-sm text-muted-foreground">Halo, {displayName}</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{active?.name ?? 'Ruang keuangan'}</h2><p className="mt-1 text-sm text-muted-foreground">{currentPeriod ? `${currentPeriod.startDate} – ${currentPeriod.endDate}` : 'Ringkasan keuangan keluarga'}</p></div>
+        <div><p className="text-sm text-muted-foreground">Halo, {displayName}</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{active?.name ?? 'Ruang keuangan'}</h2><p className="mt-1 text-sm text-muted-foreground">{currentPeriod ? formatDisplayDateRange(currentPeriod.startDate, currentPeriod.endDate) : 'Ringkasan keuangan keluarga'}</p></div>
         <Button variant="secondary" size="icon" aria-label={hidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'} onClick={() => setHidden((value) => !value)}>{hidden ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}</Button>
       </section>
       {workspaceLoading || loading ? <LoadingState label="Memuat ringkasan keuangan..." /> : null}

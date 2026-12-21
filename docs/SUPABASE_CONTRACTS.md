@@ -70,7 +70,7 @@ Pilih kolom yang tercantum. Tambahkan `workspace_id` pada semua baris berlingkup
 | --- | --- | --- | --- |
 | `preview_invite` | I | `token`, tanpa W | `{workspace_name}` saja, tanpa ID, tipe, jumlah atau daftar anggota maupun metadata lain |
 | `get_dashboard` | M | W, `period_id` | `period_id, cash, income, expense, unallocated, deficit, savings, net_worth, as_of`. Agregat dalam satu snapshot |
-| `list_accounts` | M | W, L, `include_archived?` | `account_id, name, type, owner_label?, balance, credit_limit?, account_version, archived_at?`. Tanpa akun lawan |
+| `list_accounts` | M | W, `period_id`, L, `include_archived?` | `account_id, name, type, owner_label?, balance, credit_limit?, account_version, archived_at?`. Hanya instance rekening periode itu; saldo periode lain tidak dihitung. Tanpa akun lawan |
 | `list_transactions` | M | W, L, `period_id?, budget_id?, type?, before_date?, before_created_at?, before_transaction_id?` | `transaction_id, root_id, version, effective_date, created_at, period_id, type, amount, signed_amount, status, member_id?, splits[]`. Terapkan filter ruang, periode, budget dan jenis sebelum limit. Urut menurun menurut tanggal, waktu pencatatan dan ID; ketiganya membentuk cursor stabil halaman berikut. Satu versi bisnis aktif per root |
 | `get_transaction` | M | W, `root_id` | Semua field ringkasan transaksi untuk versi terakhir termasuk status dibalik, `account_ids[], splits[], note?, reason?, receipt_ids[], revisions[]`. Tiap revisi berisi `transaction_id, version, action, occurred_at`. Funding hanya proyeksi lokal |
 | `get_budget_overview` | M | W, `period_id` | `period_id, version, eligible_cash, savings, unallocated, available, deficit, budgets[]`. Tiap envelope memuat `budget_id, name, category_id?, rollover_rule, opening, allocated, spent, balance` |
@@ -120,6 +120,7 @@ Metadata berikut berada langsung di `p_request`. Kolom **Payload** pada tabel be
 | RPC | Hak dan metadata | Payload | Validasi dan efek | Hasil |
 | --- | --- | --- | --- | --- |
 | `ensure_primary_workspace` | U | `name?` | Secara atomik membuat ruang keuangan utama bila akun belum memiliki owner workspace. Jika sudah ada, mengembalikan workspace yang sama. Tidak menyentuh `auth.users` | `workspace_id, workspace_version, my_role` |
+| `rename_workspace` | O, W V | `name` | Nama dipangkas, wajib 1–120 karakter. Hanya owner aktif pada workspace yang belum diarsipkan; lock baris dan cek ulang versi sebelum update | `workspace_id, workspace_version` |
 | `create_invite` | O + S, W | `replace_invite_id?` | Token acak, hash saja di penyimpanan, berlaku 24 jam. Bila mengganti, wajib V dan cabut undangan lama yang masih berlaku di commit yang sama | `invite_id, expires_at, workspace_version, token` sekali |
 | `accept_invite` | I, tanpa W | `token` | Server mencari scope lewat hash. Batasi percobaan. Setelah lock, periksa ulang workspace bersama aktif, belum dipakai, tidak dicabut dan belum kedaluwarsa. Konsumsi dan aktifkan membership bersama, tanpa memilih role | `workspace_id, workspace_version, my_role` |
 | `revoke_invite` | O + S, W V | `invite_id` | Harus milik workspace dan belum dipakai. Tidak boleh menjadi terpakai sekaligus dicabut | `invite_id, revoked_at, workspace_version` |
@@ -141,7 +142,7 @@ Gunakan 401 `UNAUTHENTICATED` tanpa sesi, 400 `INVALID_REQUEST` untuk struktur s
 | RPC | Hak dan metadata | Payload | Validasi dan efek | Hasil |
 | --- | --- | --- | --- | --- |
 | `post_transaction` | M, W T | `type, account_id, amount, splits?, note?, receipt?, refund_of_id?` | `opening` aset tanpa split, `income` atau `expense` dengan split. Pilihan budget pengeluaran berlaku per bagian. Alokasi pemasukan melalui aturan server. Refund dan kredit mengikuti batas keputusan. Periksa histori rekening dan limit, tulis semua dampak bersama | J |
-| `transfer_accounts` | M, W T | `source_account_id, destination_account_id, amount, note?` | Dua rekening aktif berbeda dalam W. Debit dan kredit sama besar. Tidak ada split konsumsi atau instruksi bank | J |
+| `transfer_accounts` | M, W T | `source_account_id, destination_account_id, amount, note?` | Dua rekening aktif berbeda dalam W dan berasal dari periode transaksi yang sama. Debit dan kredit sama besar. Tidak ada split konsumsi atau instruksi bank | J |
 | `reconcile_account` | M, W T V akun | `account_id, observed_balance, reason` | Saldo observasi bertanda sesuai tipe akun. Wajib alasan. Server menghitung selisih pada posisi efektif terkunci. Selisih nol tidak membuat jurnal nol | `account_id, account_version, adjustment?` dengan adjustment berbentuk J bila ada |
 | `revise_transaction` | M, W T V root | `root_id, reason, replacement` | T adalah tanggal pengganti. `replacement` berisi `operation, payload` lengkap sesuai operasi asal yang dapat dikoreksi. Validasi seperti input baru, tanpa key, aktor atau tanggal bersarang. Balik versi aktif dan terbitkan pengganti bersama | J pengganti dan `reversal_id` |
 | `reverse_transaction` | M, W V root | `root_id, reason` | Tanggal dan seluruh dimensi diambil dari versi aktif. Batalkan sekali, tanpa nominal atau rekening dari klien | `root_id, reversal_id, version, status` |
@@ -180,11 +181,12 @@ Tanggal kedua sisi diturunkan dari satu waktu kejadian server sesuai zona masing
 
 | RPC pendukung | Hak dan metadata | Payload dan validasi | Hasil |
 | --- | --- | --- | --- |
-| `save_account` | O, W | `account_id?, name, type, owner_label?, credit_limit?`. V akun saat edit. Tipe `cash`, `bank`, `e_wallet` atau `credit`. Limit positif wajib hanya untuk kredit. Tolak perubahan tipe yang mengubah makna histori. Saldo awal lewat jurnal | `account_id, account_version` |
+| `save_account` | O, W | `period_id, account_id?, name, type, owner_label?, credit_limit?`. V akun saat edit. Tipe `cash`, `bank`, `e_wallet` atau `credit`. Limit positif wajib hanya untuk kredit. Tolak perubahan tipe yang mengubah makna histori. Saldo awal lewat jurnal periode yang sama | `account_id, account_version` |
 | `archive_account` | O, W V akun | `account_id`. Hentikan posting baru tanpa menghapus saldo | `account_id, account_version, archived_at` |
 | `save_category` | M, W | `category_id?, name`. V workspace saat edit. Nama wajib | `category_id, workspace_version` |
 | `save_budget` | M, W | `budget_id?, name, category_id?, rollover_rule`. V workspace saat edit. Kategori opsional, `carry` atau `reset`, pertahankan versi historis | `budget_id, workspace_version` |
 | `define_period` | O, W V workspace | `start_date, end_date`. Owner boleh menyiapkan periode berikutnya sebelum periode aktif selesai. Kalender lokal tanpa overlap. Jangan menggeser periode lama | `period_id, version, workspace_version` |
+| `delete_future_period` | O, W V workspace, P V | `period_id`. Hanya periode open yang tanggal mulainya masih di masa depan. Tolak bila ada transaksi atau entri alokasi budget; hapus instance rekening kosong dalam transaksi yang sama | `period_id, workspace_version` |
 | `set_allocation_rules` | O, W V kumpulan aturan | `rules[]` sesuai query. Simpan versi baru. Tolak aturan yang bergantung pada keputusan terbuka | `rule_set_version` |
 | `save_savings_goal` | M, W | `goal_id?, name, target_amount, target_date?`. V workspace saat edit. Target positif, tanpa setoran implisit | `goal_id, workspace_version` |
 | `save_reminder` | M, W | `reminder_id?, day_of_month, template`. V workspace saat edit. Hari 1–31, gunakan akhir bulan pendek. Tanpa posting otomatis | `reminder_id, workspace_version, next_due_date` |
@@ -228,7 +230,7 @@ Gunakan bentuk [error PostgREST](https://docs.postgrest.org/en/stable/references
 | 409 | `CONFLICT` | Versi usang, transisi tidak sah, pencairan ganda atau key berbeda isi/aktor/operasi. Hanya konflik versi pada objek yang berhak dibaca dapat memuat `current_version`. Refetch, jangan menimpa otomatis |
 | 409 | `INVITE_UNAVAILABLE`, `OWNER_REQUIRED` | Undangan tidak dapat dipakai atau aksi menghilangkan owner wajib. Minta undangan baru atau selesaikan alih kepemilikan |
 | 422 | `INVALID_AMOUNT`, `INVALID_SPLIT`, `INVALID_PAYMENT` | Nominal tidak sah, rincian tidak cocok atau pokok melampaui outstanding. Tunjuk field yang aman untuk diperbaiki |
-| 422 | `INVALID_PERIOD`, `INVALID_ACCOUNT` | Tanggal tanpa periode, kalender overlap, tipe rekening atau status tidak memenuhi syarat. Hanya untuk objek yang berhak dilihat |
+| 422 | `INVALID_PERIOD`, `INVALID_ACCOUNT`, `ACCOUNT_PERIOD_MISMATCH` | Tanggal tanpa periode, kalender overlap, tipe rekening atau status tidak memenuhi syarat, atau rekening bukan milik periode transaksi. Hanya untuk objek yang berhak dilihat |
 | 422 | `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED` | Saldo rekening, dana bebas, sumber transfer, tabungan atau batas historis gagal. Refetch data lokal. Overspend envelope biasa hanya warning |
 | 422 | `UNSUPPORTED_OPERATION` | Varian yang belum memiliki aturan final pada RPC yang sudah diterbitkan. Jangan menyimpan sebagian atau memakai aturan pengganti |
 | 429 | `RATE_LIMITED` | Batasi upaya termasuk token undangan. Hormati waktu tunggu server bila tersedia |

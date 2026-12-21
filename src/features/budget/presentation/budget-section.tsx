@@ -31,10 +31,12 @@ export function BudgetSection({
   workspaceId,
   periodId,
   archivedAt,
+  readOnly,
 }: {
   workspaceId: string;
   periodId: string;
   archivedAt: string | null;
+  readOnly: boolean;
 }) {
   const [overview, setOverview] = useState<BudgetOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,6 +53,7 @@ export function BudgetSection({
   const [sourceBudgetId, setSourceBudgetId] = useState('');
   const [destinationBudgetId, setDestinationBudgetId] = useState('');
   const [transferAmount, setTransferAmount] = useState('0');
+  const canEdit = !archivedAt && !readOnly;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,6 +71,15 @@ export function BudgetSection({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setAllocationBudget(null);
+    setAllocationAmount('0');
+    setTransferOpen(false);
+    setSourceBudgetId('');
+    setDestinationBudgetId('');
+    setTransferAmount('0');
+  }, [periodId]);
 
   useEffect(() => {
     if (!error && !success) return;
@@ -172,7 +184,7 @@ export function BudgetSection({
             <h2 className="text-[18px] font-semibold">Budget</h2>
             <p className="mt-1 text-sm text-muted-foreground">Alokasikan dana aktual ke setiap envelope.</p>
           </div>
-          {!archivedAt ? (
+          {canEdit ? (
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" size="sm" onClick={() => setTransferOpen(true)}>
                 <ArrowRightLeft aria-hidden="true" />
@@ -225,7 +237,7 @@ export function BudgetSection({
                     <p className={`font-semibold ${budget.balance < 0 ? 'text-destructive' : ''}`}>
                       {formatRupiah(budget.balance)}
                     </p>
-                    {!archivedAt ? (
+                    {canEdit ? (
                       <div className="flex gap-1">
                         <Button type="button" variant="ghost" size="icon" aria-label={`Edit budget ${budget.name}`} onClick={() => openEditBudget(budget)}>
                           <Pencil aria-hidden="true" />
@@ -241,6 +253,7 @@ export function BudgetSection({
             )}
           </>
         ) : null}
+        {readOnly ? <p className="mt-4 text-xs text-muted-foreground">Periode lampau hanya dapat dilihat.</p> : null}
       </Card>
 
       {error ? <Toast message={error} tone="error" /> : null}

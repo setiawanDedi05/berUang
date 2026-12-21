@@ -91,7 +91,7 @@ Prasyarat [BU-03](#bu-03-undang-dan-gabungkan-anggota) · [RPC akses](SUPABASE_C
 Prasyarat [BU-02](#bu-02-siapkan-ruang-keuangan-otomatis) · [J1–J5](DATABASE.md#jurnal-dan-koreksi) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Onboarding rekening kas, bank atau e-wallet melalui `save_account`, `list_accounts` dan opening `post_transaction`. Sediakan periode bulanan pertama dan pilihan lewati budget. Kelola label pemilik dan `archive_account`.
-- **Kriteria** — Saldo nol tidak membuat jurnal nol. Opening positif memberi jurnal seimbang dan masuk awal terpisah dari income. Retry opening tidak menggandakan saldo. Label tidak memberi hak. Arsip memblokir posting baru dan menjaga histori. Hanya owner aktif yang boleh membuat, mengedit atau mengarsipkan rekening, termasuk mengubah label.
+- **Kriteria** — Rekening dan saldo ledger terikat ke satu periode. Menyalin setup rekening ke periode baru membuat instance baru dengan saldo nol; transaksi dan transfer tidak dapat memakai rekening dari periode lain. Saldo nol tidak membuat jurnal nol. Opening positif memberi jurnal seimbang dan masuk awal terpisah dari income. Retry opening tidak menggandakan saldo. Label tidak memberi hak. Arsip memblokir posting baru dan menjaga histori. Hanya owner aktif yang boleh membuat, mengedit atau mengarsipkan rekening, termasuk mengubah label.
 - **Uji** — Alur rekening baru sampai detail, gagal posting lalu coba lagi tanpa rekening duplikat, IDR 9.007.199.254.740.993, overflow dan akun lawan tersembunyi. Uji posting melawan arsip. ACL-12 mencakup perubahan label oleh anggota biasa.
 
 ### BU-06 Catat pemasukan dan belanja tanpa budget
@@ -107,7 +107,7 @@ Prasyarat [BU-03](#bu-03-undang-dan-gabungkan-anggota), [BU-05](#bu-05-buka-reke
 Prasyarat [BU-05](#bu-05-buka-rekening-dengan-saldo-awal) · [J1–J5](DATABASE.md#jurnal-dan-koreksi) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [T1–T2](DATABASE.md#transaksi-rpc-dan-konkurensi)
 
 - **Lingkup** — Pilih sumber, tujuan dan nominal pada `transfer_accounts`. Lihat kedua sisi lewat detail dan riwayat.
-- **Kriteria** — Rekening aktif berbeda dalam satu workspace. Transfer tidak menambah konsumsi atau income. Saldo gabungan tidak berubah.
+- **Kriteria** — Rekening aktif berbeda dalam satu periode. Transfer tidak menambah konsumsi atau income. Saldo dua rekening pada periode tersebut gabungannya tidak berubah.
 - **Uji** — Dua sisi seimbang, rekening sama atau asing, gagal sesudah debit, transfer bersamaan dari sumber yang sama dan retry.
 
 ### BU-08 Koreksi dan telusuri transaksi
@@ -133,7 +133,7 @@ Prasyarat [BU-08](#bu-08-koreksi-dan-telusuri-transaksi) · [J1–J5](DATABASE.m
 Prasyarat [BU-05](#bu-05-buka-rekening-dengan-saldo-awal) · [B1–B5](DATABASE.md#budget-dan-periode) · [RPC budget dan utang](SUPABASE_CONTRACTS.md#budget-periode-tabungan-dan-utang) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Daftar `v_periods`, kalender bulanan dan rentang custom inklusif melalui `define_period`.
-- **Kriteria** — Anggota melihat rentang yang sama. Owner aktif boleh menyiapkan periode berikutnya sebelum periode aktif berakhir. Setiap tanggal posting masuk tepat satu periode. Tolak overlap dan tanggal tanpa periode. Jangan geser histori. Hak anggota untuk menutup periode tetap berlaku.
+- **Kriteria** — Anggota melihat rentang yang sama. Owner aktif boleh menyiapkan periode berikutnya sebelum periode aktif berakhir; setup rekening periode sebelumnya disalin menjadi instance baru bersaldo nol. Setiap tanggal posting masuk tepat satu periode dan semua akun posting berasal dari periode itu. Tolak overlap dan tanggal tanpa periode. Jangan geser histori. Hak anggota untuk menutup periode tetap berlaku.
 - **Uji** — Buat periode berikutnya ketika periode aktif belum selesai; irisan satu hari, dua pembuatan bersamaan, batas tahun, Februari kabisat, pergantian tanggal lokal sebelum UTC dan celah kalender. ACL-12 membedakan hak membuat periode dan menutupnya saat BU-15 tersedia.
 
 ### BU-11 Alokasikan dana ke envelope

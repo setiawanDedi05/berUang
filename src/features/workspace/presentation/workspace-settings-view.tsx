@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CalendarDays, Copy, LogOut, Plus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Copy, LogOut, Plus, Trash2, Users } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createPeriodService, type Period } from '@/features/period';
-import { AppShell, Button, Card, DateRangePicker, Dialog, LoadingState, Toast } from '@/shared';
+import { AppShell, Button, Card, DateRangePicker, Dialog, formatDisplayDate, formatDisplayDateRange, Input, LoadingState, Toast } from '@/shared';
 import { useWorkspace } from './workspace-context';
 
 function localDate(timezone: string): string {
@@ -18,6 +18,9 @@ function localDate(timezone: string): string {
 function humanize(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause ?? '');
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
+  if (message.includes('STALE_VERSION')) return 'Workspace sudah berubah. Muat ulang lalu coba lagi.';
+  if (message.includes('PERIOD_IN_USE')) return 'Periode ini sudah memiliki transaksi atau alokasi budget, jadi tidak dapat dihapus.';
+  if (message.includes('PERIOD_NOT_FUTURE')) return 'Hanya periode mendatang yang dapat dihapus.';
   if (message.includes('PERIOD_OVERLAP')) return 'Rentang periode bertabrakan dengan periode yang sudah ada. Pilih tanggal lain.';
   if (message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')) {
     return 'Koneksi bermasalah. Periksa internet lalu coba lagi.';
@@ -35,20 +38,25 @@ export function WorkspaceSettingsView() {
     createInvite,
     replaceInvite,
     leaveWorkspace,
+    renameWorkspace,
   } = useWorkspace();
   const [periods, setPeriods] = useState<Period[]>([]);
   const [periodPage, setPeriodPage] = useState(1);
   const [periodsLoading, setPeriodsLoading] = useState(false);
   const [periodFormOpen, setPeriodFormOpen] = useState(false);
   const [periodDetail, setPeriodDetail] = useState<Period | null>(null);
+  const [periodDeleteTarget, setPeriodDeleteTarget] = useState<Period | null>(null);
   const [periodStartDate, setPeriodStartDate] = useState('');
   const [periodEndDate, setPeriodEndDate] = useState('');
   const [periodSaving, setPeriodSaving] = useState(false);
+  const [periodDeleteSaving, setPeriodDeleteSaving] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [inviteSaving, setInviteSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'leave' | null>(null);
   const [actionSaving, setActionSaving] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [workspaceSaving, setWorkspaceSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const periodRequestSequence = useRef(0);
@@ -79,6 +87,10 @@ export function WorkspaceSettingsView() {
     setPeriodEndDate('');
     void loadPeriods();
   }, [loadPeriods]);
+
+  useEffect(() => {
+    setWorkspaceName(active?.name ?? '');
+  }, [active?.id, active?.name]);
 
   useEffect(() => {
     if (!error && !success) return;
@@ -152,6 +164,41 @@ export function WorkspaceSettingsView() {
     }
   }
 
+  async function deleteFuturePeriod() {
+    if (!active || !periodDeleteTarget || periodDeleteSaving) return;
+    setPeriodDeleteSaving(true);
+    try {
+      await createPeriodService(getSupabaseBrowserClient).deleteFuture(
+        active.id,
+        periodDeleteTarget.id,
+      );
+      setPeriodDeleteTarget(null);
+      setPeriodPage(1);
+      setSuccess('Periode mendatang berhasil dihapus');
+      setError(null);
+      await loadPeriods();
+    } catch (cause) {
+      setError(humanize(cause, 'Periode gagal dihapus.'));
+    } finally {
+      setPeriodDeleteSaving(false);
+    }
+  }
+
+  async function saveWorkspaceName() {
+    const nextName = workspaceName.trim();
+    if (!active || !nextName || nextName.length > 120 || workspaceSaving || nextName === active.name) return;
+    setWorkspaceSaving(true);
+    try {
+      await renameWorkspace(nextName);
+      setSuccess('Nama workspace berhasil diubah');
+      setError(null);
+    } catch (cause) {
+      setError(humanize(cause, 'Nama workspace gagal diubah.'));
+    } finally {
+      setWorkspaceSaving(false);
+    }
+  }
+
   async function confirmWorkspaceAction() {
     if (!confirmAction || actionSaving) return;
     setActionSaving(true);
@@ -174,8 +221,17 @@ export function WorkspaceSettingsView() {
       <div className="mx-auto flex max-w-[800px] flex-col gap-5">
         <Card>
           <h2 className="text-lg font-semibold">Ruang aktif</h2>
-          <p className="mt-1 font-medium">{active?.name ?? 'Memuat workspace...'}</p>
-          {active ? <p className="text-sm text-muted-foreground">{active.role}{active.archivedAt ? ' · Diarsipkan' : ''}</p> : null}
+          {active ? (
+            <>
+              <p className="mt-1 text-sm text-muted-foreground">{active.role}{active.archivedAt ? ' · Diarsipkan' : ''}</p>
+              {canManage ? (
+                <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); void saveWorkspaceName(); }}>
+                  <Input label="Nama workspace" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} maxLength={120} required />
+                  <Button type="submit" disabled={workspaceSaving || !workspaceName.trim() || workspaceName.trim() === active.name}>{workspaceSaving ? 'Menyimpan...' : 'Simpan nama'}</Button>
+                </form>
+              ) : <p className="mt-1 font-medium">{active.name}</p>}
+            </>
+          ) : <p className="mt-1 font-medium">Memuat workspace...</p>}
         </Card>
 
         <Card>
@@ -183,12 +239,12 @@ export function WorkspaceSettingsView() {
             <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Periode</h2></div>
             {canManage ? <Button type="button" size="sm" onClick={() => setPeriodFormOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Buat periode</Button> : null}
           </div>
-          {activePeriod ? <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">Periode aktif: <strong>{activePeriod.startDate} – {activePeriod.endDate}</strong></p> : null}
+          {activePeriod ? <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">Periode aktif: <strong>{formatDisplayDateRange(activePeriod.startDate, activePeriod.endDate)}</strong></p> : null}
           {periodsLoading ? <div className="mt-3"><LoadingState label="Memuat periode..." /></div> : periods.length ? (
             <div className="mt-3 divide-y">
               {visiblePeriods.map((period) => {
                 const status = period.startDate > today ? 'Akan datang' : period.endDate < today ? 'Selesai' : 'Berjalan';
-                return <div key={period.id} className="flex items-center justify-between gap-3 py-3"><div><p className="font-medium">{period.startDate} – {period.endDate}</p><p className="text-xs text-muted-foreground">{status} · Hanya lihat</p></div><Button type="button" size="sm" variant="ghost" onClick={() => setPeriodDetail(period)}>Lihat detail</Button></div>;
+                return <div key={period.id} className="flex items-center justify-between gap-3 py-3"><div><p className="font-medium">{formatDisplayDateRange(period.startDate, period.endDate)}</p><p className="text-xs text-muted-foreground">{status}{period.startDate > today ? ' · Belum dimulai' : ' · Hanya lihat'}</p></div><div className="flex items-center gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setPeriodDetail(period)}>Lihat detail</Button>{canManage && period.status === 'open' && period.startDate > today ? <Button type="button" size="icon" variant="ghost" aria-label={`Hapus periode ${formatDisplayDateRange(period.startDate, period.endDate)}`} onClick={() => setPeriodDeleteTarget(period)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button> : null}</div></div>;
               })}
             </div>
           ) : !periodsLoading ? <p className="mt-3 text-sm text-muted-foreground">Belum ada periode yang diatur.</p> : null}
@@ -231,14 +287,18 @@ export function WorkspaceSettingsView() {
 
       <Dialog open={periodFormOpen} onClose={() => { if (!periodSaving) setPeriodFormOpen(false); }} title="Buat periode">
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
+          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Setup rekening disalin dengan saldo baru Rp0. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
           <DateRangePicker label="Rentang periode" startDate={periodStartDate} endDate={periodEndDate} onChange={({ startDate, endDate }) => { setPeriodStartDate(startDate); setPeriodEndDate(endDate); }} />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodSaving} onClick={() => setPeriodFormOpen(false)}>Batal</Button><Button type="button" disabled={!periodStartDate || !periodEndDate || periodSaving} onClick={() => void savePeriod()}>{periodSaving ? 'Menyimpan...' : 'Simpan periode'}</Button></div>
         </div>
       </Dialog>
 
       <Dialog open={periodDetail !== null} onClose={() => setPeriodDetail(null)} title="Detail periode">
-        {periodDetail ? <div className="flex flex-col gap-3 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal mulai</span><span>{periodDetail.startDate}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal selesai</span><span>{periodDetail.endDate}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Versi</span><span>{periodDetail.version}</span></div><p className="pt-2 text-xs text-muted-foreground">Periode hanya dapat dilihat dan tidak dapat diedit.</p></div> : null}
+        {periodDetail ? <div className="flex flex-col gap-3 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal mulai</span><span>{formatDisplayDate(periodDetail.startDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal selesai</span><span>{formatDisplayDate(periodDetail.endDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Versi</span><span>{periodDetail.version}</span></div><p className="pt-2 text-xs text-muted-foreground">Periode hanya dapat dilihat dan tidak dapat diedit.</p></div> : null}
+      </Dialog>
+
+      <Dialog open={periodDeleteTarget !== null} onClose={() => { if (!periodDeleteSaving) setPeriodDeleteTarget(null); }} title="Hapus periode mendatang?">
+        {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup rekening kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
       </Dialog>
 
       <Dialog open={inviteDialogOpen} onClose={() => setInviteDialogOpen(false)} title="Tautan undangan">

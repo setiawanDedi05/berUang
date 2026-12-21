@@ -11,7 +11,8 @@ DECLARE
 BEGIN
   SELECT balance INTO v_before
   FROM public.list_accounts(jsonb_build_object(
-    'workspace_id', '11111111-aaaa-4111-8111-111111111111'
+    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+    'period_id', (SELECT period_id FROM public.transactions WHERE idempotency_key = 'bu06-opening')
   )) AS a
   WHERE a.account_id = '22222222-aaaa-4222-8222-222222222222';
   IF v_before IS NULL THEN RAISE EXCEPTION 'account balance missing'; END IF;
@@ -19,8 +20,10 @@ BEGIN
   PERFORM public.reconcile_account(jsonb_build_object(
     'workspace_id', '11111111-aaaa-4111-8111-111111111111',
     'account_id', '22222222-aaaa-4222-8222-222222222222',
+    'period_id', (SELECT period_id FROM public.transactions WHERE idempotency_key = 'bu06-opening'),
     'expected_version', (SELECT account_version::text FROM public.list_accounts(jsonb_build_object(
-      'workspace_id', '11111111-aaaa-4111-8111-111111111111'
+      'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+      'period_id', (SELECT period_id FROM public.transactions WHERE idempotency_key = 'bu06-opening')
     )) AS a WHERE a.account_id = '22222222-aaaa-4222-8222-222222222222'),
     'observed_balance', (v_before + 10)::text,
     'reason', 'Cek saldo naik',
@@ -28,7 +31,8 @@ BEGIN
   ));
   SELECT balance INTO v_after
   FROM public.list_accounts(jsonb_build_object(
-    'workspace_id', '11111111-aaaa-4111-8111-111111111111'
+    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+    'period_id', (SELECT period_id FROM public.transactions WHERE idempotency_key = 'bu06-opening')
   )) AS a
   WHERE a.account_id = '22222222-aaaa-4222-8222-222222222222';
   IF v_after <> v_before + 10 THEN RAISE EXCEPTION 'upward adjustment mismatch'; END IF;

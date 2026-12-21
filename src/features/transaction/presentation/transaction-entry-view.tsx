@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Alert,
@@ -71,6 +71,8 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const dataRequestSequence = useRef(0);
+  const loadedPeriodId = useRef<string | null>(null);
 
   const activeAccounts = useMemo(
     () => accounts.filter((account) => !account.archivedAt),
@@ -98,46 +100,60 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
     setSplits([emptySplit()]);
   }
 
-  const loadData = useCallback(async (workspaceId: string) => {
-    const [nextAccounts, nextPeriods] = await Promise.all([
-      createAccountService(getSupabaseBrowserClient).list(workspaceId),
-      createPeriodService(getSupabaseBrowserClient).list(workspaceId),
-    ]);
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: active?.timezone ?? 'Asia/Jakarta',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    const today = `${values.year}-${values.month}-${values.day}`;
-    const currentPeriod = nextPeriods.find(
-      (period) => period.status === 'open' && period.startDate <= today && period.endDate >= today,
+  const loadData = useCallback(async (workspaceId: string, selectedDate: string) => {
+    const requestId = ++dataRequestSequence.current;
+    const nextPeriods = await createPeriodService(getSupabaseBrowserClient).list(workspaceId);
+    if (requestId !== dataRequestSequence.current) return;
+    const selectedPeriod = nextPeriods.find(
+      (period) => period.status === 'open' && period.startDate <= selectedDate && period.endDate >= selectedDate,
     );
-    const nextOverview = currentPeriod
-      ? await createBudgetService(getSupabaseBrowserClient).overview(workspaceId, currentPeriod.id)
-      : null;
+    const [nextAccounts, nextOverview] = selectedPeriod
+      ? await Promise.all([
+          createAccountService(getSupabaseBrowserClient).list(workspaceId, selectedPeriod.id),
+          createBudgetService(getSupabaseBrowserClient).overview(workspaceId, selectedPeriod.id),
+        ])
+      : [[], null];
+    if (requestId !== dataRequestSequence.current) return;
+    if (loadedPeriodId.current !== (selectedPeriod?.id ?? null)) {
+      setAccountId('');
+      loadedPeriodId.current = selectedPeriod?.id ?? null;
+    }
     setAccounts(nextAccounts);
     setBudgets(nextOverview?.budgets ?? []);
-    setPeriodAvailable(Boolean(currentPeriod));
-  }, [active?.timezone]);
+    setPeriodAvailable(Boolean(selectedPeriod));
+  }, []);
 
   useEffect(() => {
     if (!active) {
+      dataRequestSequence.current += 1;
+      loadedPeriodId.current = null;
       setAccounts([]);
       setBudgets([]);
       setPeriodAvailable(false);
       setDataLoading(false);
       return;
     }
-    resetForm();
     setAccounts([]);
     setBudgets([]);
     setDataLoading(true);
-    void loadData(active.id)
-      .catch(() => setError('Data transaksi belum dapat dimuat.'))
-      .finally(() => setDataLoading(false));
-  }, [active, loadData]);
+    const request = loadData(active.id, date);
+    const requestId = dataRequestSequence.current;
+    void request
+      .catch(() => {
+        if (requestId === dataRequestSequence.current) setError('Data transaksi belum dapat dimuat.');
+      })
+      .finally(() => {
+        if (requestId === dataRequestSequence.current) setDataLoading(false);
+      });
+  }, [active, date, loadData]);
+
+  useEffect(() => {
+    setAccountId('');
+    setAmount('0');
+    setDate(new Date().toISOString().slice(0, 10));
+    setNote('');
+    setSplits([emptySplit()]);
+  }, [active?.id]);
 
   useEffect(() => {
     if (!error && !success) return;
@@ -173,7 +189,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
               amount: split.amount,
             })),
       })
-      .then(() => loadData(active.id))
+      .then(() => loadData(active.id, date))
       .then(() => {
         resetForm();
         setSuccess(true);

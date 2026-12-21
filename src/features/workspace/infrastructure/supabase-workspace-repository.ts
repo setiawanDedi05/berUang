@@ -34,6 +34,14 @@ export function createSupabaseWorkspaceRepository(
       if (error) throw error;
       return (data ?? []).map((row) => mapWorkspace(row as Record<string, unknown>));
     },
+    async renameWorkspace(workspaceId, name) {
+      const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+      const { data, error: readError } = await client.from('v_my_workspaces').select('workspace_version').eq('workspace_id', workspaceId).maybeSingle();
+      if (readError) throw readError;
+      if (!data) throw new Error('Workspace tidak ditemukan. Muat ulang lalu coba lagi.');
+      const { error } = await client.rpc('rename_workspace', { p_request: { workspace_id: workspaceId, name, workspace_version: Number(data.workspace_version) } });
+      if (error) throw error;
+    },
     async createInvite(workspaceId, replaceInviteId): Promise<WorkspaceInvite> {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
       const { data, error } = await client.rpc('create_invite', { p_request: { workspace_id: workspaceId, replace_invite_id: replaceInviteId } });

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AppShell, Card, LoadingState } from '@/shared';
+import { useEffect, useRef, useState } from 'react';
+import { AppShell, Card, LoadingState, Select } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { BudgetSection } from '@/features/budget';
@@ -23,31 +23,47 @@ export default function BudgetPage() {
   const { profile, session } = useAuth();
   const { active } = useWorkspace();
   const [periods, setPeriods] = useState<Period[]>([]);
+  const [periodId, setPeriodId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestSequence = useRef(0);
 
   useEffect(() => {
+    const requestId = ++requestSequence.current;
     if (!active) {
       setPeriods([]);
+      setPeriodId('');
       return;
     }
     setLoading(true);
     setError(null);
+    setPeriods([]);
+    setPeriodId('');
     void createPeriodService(getSupabaseBrowserClient)
       .list(active.id)
-      .then(setPeriods)
-      .catch(() => setError('Periode workspace gagal dimuat.'))
-      .finally(() => setLoading(false));
+      .then((rows) => {
+        if (requestId !== requestSequence.current) return;
+        setPeriods(rows);
+        const today = localDateInTimezone(active.timezone);
+        const current = rows.find((period) => period.status === 'open' && period.startDate <= today && period.endDate >= today);
+        const upcoming = rows
+          .filter((period) => period.status === 'open' && period.startDate > today)
+          .sort((left, right) => left.startDate.localeCompare(right.startDate))[0];
+        const fallback = rows.find((period) => period.status === 'open');
+        setPeriodId((selected) => rows.some((period) => period.id === selected) ? selected : current?.id ?? upcoming?.id ?? fallback?.id ?? '');
+      })
+      .catch(() => { if (requestId === requestSequence.current) setError('Periode workspace gagal dimuat.'); })
+      .finally(() => { if (requestId === requestSequence.current) setLoading(false); });
   }, [active]);
 
   const today = active ? localDateInTimezone(active.timezone) : null;
-  const activePeriod = periods.find(
-    (period) =>
-      period.status === 'open' &&
-      today &&
-      period.startDate <= today &&
-      period.endDate >= today,
-  );
+  const selectedPeriod = periods.find((period) => period.id === periodId);
+  const periodOptions = [...periods]
+    .sort((left, right) => right.startDate.localeCompare(left.startDate))
+    .map((period) => ({
+      value: period.id,
+      label: `${period.startDate} – ${period.endDate}${period.status === 'closed' ? ' · Selesai' : ''}`,
+    }));
 
   return (
     <RequireAuth>
@@ -72,19 +88,28 @@ export default function BudgetPage() {
               </p>
             </Card>
           ) : null}
-          {!loading && !error && active && !activePeriod ? (
+          {!loading && !error && active && !selectedPeriod ? (
             <Card>
-              <h2 className="text-lg font-semibold">Belum ada periode aktif</h2>
+              <h2 className="text-lg font-semibold">Belum ada periode</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Atur periode aktif terlebih dahulu sebelum mengelola budget.
+                Atur periode terlebih dahulu sebelum mengelola budget.
               </p>
             </Card>
           ) : null}
-          {active && activePeriod ? (
+          {active && selectedPeriod ? (
+            <Card>
+              <Select label="Periode budget" value={selectedPeriod.id} onValueChange={setPeriodId} options={periodOptions} />
+              {today && selectedPeriod.startDate > today ? (
+                <p className="mt-2 text-xs text-muted-foreground">Alokasi disiapkan untuk periode mendatang dan belum mengubah saldo periode aktif.</p>
+              ) : null}
+            </Card>
+          ) : null}
+          {active && selectedPeriod ? (
             <BudgetSection
               workspaceId={active.id}
-              periodId={activePeriod.id}
+              periodId={selectedPeriod.id}
               archivedAt={active.archivedAt}
+              readOnly={Boolean(today && (selectedPeriod.status === 'closed' || selectedPeriod.endDate < today))}
             />
           ) : null}
         </div>

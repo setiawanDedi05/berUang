@@ -54,9 +54,15 @@ DO $$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
   v_period_id uuid;
+  v_active_period_id uuid;
+  v_copied_count integer;
+  v_copied_balance bigint;
 BEGIN
   INSERT INTO public.periods (workspace_id, start_date, end_date)
-  VALUES ('55555555-aaaa-4555-8555-555555555555', v_today, v_today + 30);
+  VALUES ('55555555-aaaa-4555-8555-555555555555', v_today, v_today + 30)
+  RETURNING id INTO v_active_period_id;
+  INSERT INTO public.accounts (workspace_id, period_id, name, type)
+  VALUES ('55555555-aaaa-4555-8555-555555555555', v_active_period_id, 'Kas aktif', 'cash');
 
   SELECT period_id INTO v_period_id FROM public.define_period(jsonb_build_object(
     'workspace_id', '55555555-aaaa-4555-8555-555555555555',
@@ -64,6 +70,28 @@ BEGIN
     'end_date', (v_today + 60)::text
   ));
   IF v_period_id IS NULL THEN RAISE EXCEPTION 'next period during active period was not created'; END IF;
+  SELECT count(*), coalesce(sum(le.amount_signed), 0)::bigint
+  INTO v_copied_count, v_copied_balance
+  FROM public.accounts AS a
+  LEFT JOIN public.ledger_entries AS le ON le.account_id = a.id
+  WHERE a.workspace_id = '55555555-aaaa-4555-8555-555555555555'
+    AND a.period_id = v_period_id AND a.name = 'Kas aktif';
+  IF v_copied_count <> 1 OR v_copied_balance <> 0 THEN
+    RAISE EXCEPTION 'period account setup was not copied with a zero balance';
+  END IF;
+  BEGIN
+    PERFORM public.post_transaction(jsonb_build_object(
+      'workspace_id', '55555555-aaaa-4555-8555-555555555555',
+      'type', 'opening',
+      'account_id', (SELECT id FROM public.accounts WHERE period_id = v_active_period_id AND name = 'Kas aktif'),
+      'amount', '1',
+      'effective_date', (v_today + 31)::text,
+      'idempotency_key', 'bu10-wrong-period-account'
+    ));
+    RAISE EXCEPTION 'cross-period account posting was accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'ACCOUNT_PERIOD_MISMATCH' THEN RAISE; END IF;
+  END;
 END $$;
 
 -- A future coverage fixture lets the posting test exercise an assigned period
@@ -72,9 +100,16 @@ INSERT INTO public.periods (workspace_id, start_date, end_date)
 VALUES ('11111111-aaaa-4111-8111-111111111111', '2027-01-01', '2027-02-28')
 ON CONFLICT (workspace_id, start_date, end_date) DO NOTHING;
 
+INSERT INTO public.accounts (id, workspace_id, period_id, name, type)
+SELECT '77777777-aaaa-4777-8777-777777777777', p.workspace_id, p.id, 'Kas periode depan', 'cash'
+FROM public.periods AS p
+WHERE p.workspace_id = '11111111-aaaa-4111-8111-111111111111'
+  AND p.start_date = '2027-01-01' AND p.end_date = '2027-02-28'
+ON CONFLICT (id) DO NOTHING;
+
 SELECT * FROM public.post_transaction(jsonb_build_object(
   'workspace_id', '11111111-aaaa-4111-8111-111111111111',
-  'account_id', '22222222-aaaa-4222-8222-222222222222',
+  'account_id', '77777777-aaaa-4777-8777-777777777777',
   'type', 'income',
   'amount', '1',
   'effective_date', '2027-01-15',
@@ -84,6 +119,15 @@ SELECT * FROM public.post_transaction(jsonb_build_object(
     'budget_id', NULL,
     'amount', '1'
   ))
+));
+
+SELECT * FROM public.post_transaction(jsonb_build_object(
+  'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+  'account_id', '77777777-aaaa-4777-8777-777777777777',
+  'type', 'opening',
+  'amount', '100',
+  'effective_date', '2027-01-01',
+  'idempotency_key', 'bu10-future-opening'
 ));
 
 DO $$

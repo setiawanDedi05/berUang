@@ -13,6 +13,7 @@ interface WorkspaceContextValue {
   select: (id: string) => Promise<void>;
   members: WorkspaceMember[];
   membersLoading: boolean;
+  renameWorkspace: (name: string) => Promise<void>;
   transferOwnership: (userId: string) => Promise<void>;
   revokeMember: (userId: string) => Promise<void>;
   leaveWorkspace: () => Promise<void>;
@@ -68,6 +69,7 @@ export function WorkspaceProvider({ service, enabled, children }: { service: Wor
     active: workspaces.find((item) => item.id === activeId) ?? null,
     members,
     membersLoading,
+    async renameWorkspace(name) { if (!active) throw new Error('Pilih workspace dahulu.'); await service.renameWorkspace(active.id, name); await reload(); },
     async transferOwnership(userId) { if (!active) throw new Error('Pilih workspace dahulu.'); await service.transferOwnership(active.id, userId); await reload(); },
     async revokeMember(userId) { if (!active) throw new Error('Pilih workspace dahulu.'); await service.revokeMember(active.id, userId); await reload(); },
     async leaveWorkspace() { if (!active) throw new Error('Pilih workspace dahulu.'); await service.leaveWorkspace(active.id); await reload(); },

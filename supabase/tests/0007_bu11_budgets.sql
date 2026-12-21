@@ -14,6 +14,8 @@ DECLARE
   v_spend_root uuid;
   v_reversal uuid;
   v_budget_balance bigint;
+  v_future_period uuid;
+  v_future_budget_balance bigint;
 BEGIN
   SELECT id INTO v_period
   FROM public.periods
@@ -104,6 +106,24 @@ BEGIN
   SELECT coalesce(sum(amount_signed), 0) INTO v_budget_balance
   FROM public.budget_entries WHERE budget_id = v_budget_b AND period_id = v_period;
   IF v_budget_balance <> 30 OR v_reversal IS NULL THEN RAISE EXCEPTION 'budget reversal was not recorded'; END IF;
+
+  SELECT id INTO v_future_period FROM public.periods
+  WHERE workspace_id = '11111111-aaaa-4111-8111-111111111111'
+    AND start_date = '2027-01-01' AND end_date = '2027-02-28';
+  PERFORM public.allocate_budget(jsonb_build_object(
+    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+    'period_id', v_future_period,
+    'budget_id', v_budget_a,
+    'amount', '7',
+    'idempotency_key', 'bu11-next-period-allocation'
+  ));
+  SELECT coalesce(sum(amount_signed), 0) INTO v_budget_balance
+  FROM public.budget_entries WHERE budget_id = v_budget_a AND period_id = v_period;
+  SELECT coalesce(sum(amount_signed), 0) INTO v_future_budget_balance
+  FROM public.budget_entries WHERE budget_id = v_budget_a AND period_id = v_future_period;
+  IF v_budget_balance <> 10 OR v_future_budget_balance <> 7 THEN
+    RAISE EXCEPTION 'reused budget allocation leaked across periods: % / %', v_budget_balance, v_future_budget_balance;
+  END IF;
 END $$;
 
 DO $$

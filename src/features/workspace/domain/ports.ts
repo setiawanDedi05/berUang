@@ -2,6 +2,7 @@ import type { Workspace, WorkspaceInvite, WorkspaceMember } from './entities';
 
 export interface WorkspaceRepository {
   list(): Promise<Workspace[]>;
+  renameWorkspace(workspaceId: string, name: string): Promise<void>;
   createInvite(workspaceId: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
   revokeInvite(inviteId: string): Promise<void>;
   previewInvite(token: string): Promise<string>;
