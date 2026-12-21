@@ -9,6 +9,7 @@ import {
 } from '@/core';
 import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
 import { AppLockProvider, PwaProvider, useAppLock } from '@/features/pwa';
+import { OfflineTransactionSync } from '@/features/transaction';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
 import { ThemeProvider } from '@/shared';
 
@@ -45,5 +46,10 @@ function AppLockGate({ children }: { children: ReactNode }) {
 function WorkspaceGate({ service, children }: { service: ReturnType<typeof createSupabaseWorkspaceService>; children: ReactNode }) {
   const { status, session } = useAuth();
   const { offlineEncryptionKey } = useAppLock();
-  return <WorkspaceProvider service={service} enabled={status === 'authenticated'} userId={session?.user.id ?? null} offlineEncryptionKey={offlineEncryptionKey}>{children}</WorkspaceProvider>;
+  return (
+    <WorkspaceProvider service={service} enabled={status === 'authenticated'} userId={session?.user.id ?? null} offlineEncryptionKey={offlineEncryptionKey}>
+      <OfflineTransactionSync />
+      {children}
+    </WorkspaceProvider>
+  );
 }

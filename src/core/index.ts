@@ -16,6 +16,8 @@ export {
   clearEncryptedOfflineWorkspace,
   clearEncryptedOfflineUser,
   deleteOfflineDatabase,
+  notifyOfflineDraftsChanged,
+  offlineDraftsChangedEventName,
   type OfflineRecord,
   type OfflineRecordKind,
 } from './cache/offline-records';

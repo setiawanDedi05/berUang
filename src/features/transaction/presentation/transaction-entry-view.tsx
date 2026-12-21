@@ -15,7 +15,7 @@ import {
   Toast,
 } from '@/shared';
 import { Trash2 } from 'lucide-react';
-import { getSupabaseBrowserClient, listEncryptedOfflineRecords, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
+import { getSupabaseBrowserClient, listEncryptedOfflineRecords, notifyOfflineDraftsChanged, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createAccountService, type Account } from '@/features/account';
 import { createBudgetService, type Budget } from '@/features/budget';
@@ -308,6 +308,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
           const migrated = { ...legacyDraft, draftId: crypto.randomUUID() };
           valid.push(migrated);
           await putEncryptedOfflineRecord(userId, active.id, 'transaction-draft', `${type}:queue`, valid, offlineEncryptionKey);
+          notifyOfflineDraftsChanged();
         }
         if (valid.length) window.sessionStorage.setItem(draftStorageKey, '1');
         else window.sessionStorage.removeItem(draftStorageKey);
@@ -328,6 +329,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const persistDraftQueue = useCallback(async (next: SavedTransactionDraft[]) => {
     if (!userId || !active || !offlineEncryptionKey) throw new Error('Aktifkan PIN aplikasi untuk menyimpan draf offline terenkripsi.');
     await putEncryptedOfflineRecord(userId, active.id, 'transaction-draft', `${type}:queue`, next, offlineEncryptionKey);
+    notifyOfflineDraftsChanged();
     setSavedDrafts(next);
     if (draftStorageKey) {
       if (next.length) window.sessionStorage.setItem(draftStorageKey, '1');

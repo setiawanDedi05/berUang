@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getSupabaseBrowserClient, listEncryptedOfflineRecords, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
+import { getSupabaseBrowserClient, listEncryptedOfflineRecords, notifyOfflineDraftsChanged, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { type Account } from '@/features/account';
 import { useAuth } from '@/features/auth';
 import { useAppLock, usePwa } from '@/features/pwa';
@@ -126,6 +126,7 @@ export function TransferDialog({
         const migrated = { ...legacyDraft, draftId: crypto.randomUUID() };
         valid.push(migrated);
         await putEncryptedOfflineRecord(userId, workspaceId, 'transaction-draft', 'transfer:queue', valid, offlineEncryptionKey);
+        notifyOfflineDraftsChanged();
       }
       if (valid.length) window.sessionStorage.setItem(storageKey, '1');
       else window.sessionStorage.removeItem(storageKey);
@@ -156,6 +157,7 @@ export function TransferDialog({
   async function persistQueue(next: TransferDraft[]) {
     if (!userId || !offlineEncryptionKey) throw new Error('PIN diperlukan untuk draf offline terenkripsi.');
     await putEncryptedOfflineRecord(userId, workspaceId, 'transaction-draft', 'transfer:queue', next, offlineEncryptionKey);
+    notifyOfflineDraftsChanged();
     setSavedDrafts(next);
     if (storageKey) {
       if (next.length) window.sessionStorage.setItem(storageKey, '1');

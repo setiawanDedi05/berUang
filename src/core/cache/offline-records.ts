@@ -1,5 +1,12 @@
 const DATABASE_NAME = 'beruang-offline-v1';
 const STORE_NAME = 'records';
+const DRAFTS_CHANGED_EVENT = 'beruang:offline-drafts-changed';
+
+export function notifyOfflineDraftsChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DRAFTS_CHANGED_EVENT));
+}
+
+export const offlineDraftsChangedEventName = DRAFTS_CHANGED_EVENT;
 
 export type OfflineRecordKind = 'workspace-list' | 'transaction-options' | 'transaction-draft';
 
