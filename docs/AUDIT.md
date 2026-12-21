@@ -90,11 +90,11 @@ private_funding menyimpan destination_workspace_id sedangkan sumber hanya berhak
 
 Pembersihan saat revocation detection mengakui keterbatasan offline, tetapi TTL, pemisahan cache per user/workspace, pengecualian service worker, draft/receipt blob dan perilaku perangkat bersama belum ditentukan. Signed URL yang sudah terbit juga dapat tetap berlaku setelah logout/revoke. Hide nominal bukan proteksi cache. Tentukan data persisten minimum, batas umur URL/cache, perilaku lock/background dan logout akun berganti; uji akses offline dengan sesi lama, histori browser, worker cache dan URL sebelum/sesudah pencabutan. Jangan menjanjikan revocation offline seketika.
 
-### A14 — P1 — Retensi, penghapusan dan restore belum dapat diuji
+### A14 — P1 — Retensi dan penghapusan belum dapat diuji; backup/restore di luar scope
 
 **Rujukan:** docs/PRD.md:8,44,48; docs/ARCHITECTURE.md:12,15,28; docs/DESIGN.md:13,29.
 
-Retensi permanen secara eksplisit TBD. Tidak ada lifecycle penghapusan akun, struk/OCR, audit, draft, push subscription, export dan backup; belum dijelaskan hubungan arsip dengan immutable ledger atau transfer yang menyentuh workspace lain. “Backup encrypted by user” belum menetapkan scope, prosedur restore, kehilangan kunci, RPO/RTO atau pencegahan restore akses yang sudah dicabut. Tetapkan kebijakan sebelum rilis dan uji restore dengan pemeriksaan saldo, kepemilikan, scope privat serta data yang telah dihapus.
+K10 kini membatalkan backup/restore dari scope karena aplikasi belum memiliki mekanisme backup. Retensi dan lifecycle penghapusan akun, struk/OCR, audit, draf, push subscription serta export masih belum diputuskan. Hubungan arsip dengan immutable ledger atau transfer lintas workspace juga masih perlu aturan. Jangan jadikan backup/restore sebagai release gate; evaluasi ulang hanya jika scope dibuka lagi.
 
 ### A15 — P2 — Batas input struk dan keluaran export belum diamankan dalam kontrak
 
@@ -120,22 +120,22 @@ Pure domain rules untuk preview diperbolehkan, sementara AGENTS melarang duplika
 
 **Rujukan:** docs/PRD.md:13,20,33,42; docs/DESIGN.md:16,26,28–29; docs/ARCHITECTURE.md:5,9,15.
 
-Notifikasi read/unread, bills, pengaturan rule otomatis, ownership transfer dan restore belum dipetakan lengkap ke model/use case/API. Kontrak API logis boleh belum detail, tetapi seluruh fitur discovery masuk MVP tanpa traceability acceptance per slice. Buat pemetaan fitur → screen → operasi → invariant → acceptance dan tandai yang belum diputuskan. Pisahkan gate internal per tahap dari gate MVP lengkap agar fase awal tidak dianggap memenuhi seluruh scope.
+Notifikasi read/unread, bills, pengaturan rule otomatis dan ownership transfer belum dipetakan lengkap ke model/use case/API. Restore kini di luar scope lewat K10. Kontrak API logis boleh belum detail, tetapi seluruh fitur discovery masuk MVP tanpa traceability acceptance per slice. Buat pemetaan fitur → screen → operasi → invariant → acceptance dan tandai yang belum diputuskan. Pisahkan gate internal per tahap dari gate MVP lengkap agar fase awal tidak dianggap memenuhi seluruh scope.
 
 ### A19 — P2 — Klaim biaya dan kesiapan operasi belum disertai bukti yang dapat direproduksi
 
 **Rujukan:** docs/PRD.md:5,48–50; docs/ARCHITECTURE.md:2,15,27–28.
 
-Kuota diberi label terverifikasi tetapi hanya URL umum, tanpa catatan snapshot/metode atau kalkulasi kapasitas. SMTP, scheduler, backup dan pause free tier diakui berisiko tetapi belum punya fallback, batas penggunaan atau perilaku saat kuota habis. Audit ini tidak mengonfirmasi angka provider. Sebelum deployment, catat verifikasi aktual dan anggaran kapasitas data sintetis, prosedur backup/restore serta degradasi OCR/push/storage tanpa kehilangan transaksi; tetap minta persetujuan untuk deployment/biaya.
+Kuota diberi label terverifikasi tetapi hanya URL umum, tanpa catatan snapshot/metode atau kalkulasi kapasitas. SMTP, scheduler dan pause free tier diakui berisiko tetapi belum punya fallback, batas penggunaan atau perilaku saat kuota habis. Backup/restore dibatalkan dari scope melalui K10. Audit ini tidak mengonfirmasi angka provider. Sebelum deployment, catat verifikasi aktual dan anggaran kapasitas data sintetis serta degradasi OCR/push/storage tanpa kehilangan transaksi; tetap minta persetujuan untuk deployment/biaya.
 
 ### A20 — P2 — Gate verifikasi belum memiliki oracle dan cakupan minimum terukur
 
 **Rujukan:** AGENTS.md:5,7; docs/PRD.md:22–30,46–50; docs/ARCHITECTURE.md:15,25; docs/DESIGN.md:2,32; docs/PROMPTS.md:23.
 
-Daftar pengujian sudah kuat, tetapi belum ada dataset/oracle untuk setiap invariant, jadwal matriks role/concurrency, serta kriteria lulus aksesibilitas, browser dan restore. Acceptance “saldo konsisten/net worth benar” belum cukup menentukan hasil yang benar pada kasus ambigu di atas. Turunkan tiap keputusan menjadi expected journal/balance/report dan skenario SQL/RLS plus E2E yang relevan; cakup keyboard/focus, screen reader, kontras, keypad custom dan PWA perangkat nyata. Hasil yang belum dijalankan harus tetap berlabel belum diverifikasi.
+Daftar pengujian sudah kuat, tetapi belum ada dataset/oracle untuk setiap invariant, jadwal matriks role/concurrency, serta kriteria lulus aksesibilitas dan browser. Acceptance “saldo konsisten/net worth benar” belum cukup menentukan hasil yang benar pada kasus ambigu di atas. Turunkan tiap keputusan menjadi expected journal/balance/report dan skenario SQL/RLS plus E2E yang relevan; cakup keyboard/focus, screen reader, kontras, keypad custom dan PWA perangkat nyata. Hasil yang belum dijalankan harus tetap berlabel belum diverifikasi.
 
 ## Checkpoint dan tindak lanjut
 
 Audit selesai; hanya docs/AUDIT.md ditambahkan. Tidak ada keputusan produk atau implementasi yang diubah. Urutan penutupan yang disarankan: A03–A10 untuk kontrak finance, A11–A14/A16 untuk akses dan lifecycle data, kemudian traceability dan release gates. A01 dapat diselaraskan sebagai koreksi dokumentasi terpisah. Setiap perubahan keputusan perlu memperbarui dokumen sumber dan acceptance terkait; audit ini tidak memberi persetujuan deployment.
 
-Verifikasi aktual: membaca keenam dokumen dengan nomor baris, memeriksa status/diff Git dan meninjau referensi temuan. Tes aplikasi, lint/typecheck, SQL/RLS, restore, browser/device dan pengecekan provider tidak dijalankan karena scope hanya audit dokumen. Risiko yang belum diverifikasi tetap berupa risiko spesifikasi, bukan kerentanan implementasi yang terbukti.
+Verifikasi aktual: membaca keenam dokumen dengan nomor baris, memeriksa status/diff Git dan meninjau referensi temuan. Tes aplikasi, lint/typecheck, SQL/RLS, browser/device dan pengecekan provider tidak dijalankan karena scope hanya audit dokumen. Restore tidak diuji karena kini dibatalkan dari scope melalui K10. Risiko yang belum diverifikasi tetap berupa risiko spesifikasi, bukan kerentanan implementasi yang terbukti.

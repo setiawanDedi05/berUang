@@ -29,8 +29,8 @@ Sumber utama adalah [keputusan database](DATABASE.md#keputusan-yang-masih-terbuk
 | K06 | Tetapkan pembagian pembayaran ke jadwal cicilan. Utang awal, biaya nonnol dan perlakuan kelebihan bayar tetap dibatasi terpisah. |
 | K07 | Tetapkan saat pembebanan budget dan kategori pada kredit serta paylater. |
 | K08 | Tetapkan tautan asal, batas kumulatif, parsial, split, lintas periode dan dampak refund kredit. |
-| K09 | Tetapkan kontrak identitas perangkat push, kepemilikan endpoint dan pencabutan lintas akun. |
-| K10 | Tetapkan retensi, pemulihan dan validasi hak setelah restore. Penghapusan permanen dan perubahan kalender historis tetap tidak tersedia sampai kebijakannya disetujui. |
+| K09 | **Diputuskan** — [kepemilikan endpoint push](DECISIONS.md#k09): satu endpoint satu pengguna, registrasi akun lain ditolak sampai revoke terkonfirmasi, worker cek ulang hak, payload generik. |
+| K10 | **Dibatalkan pemilik produk** — backup/restore di luar scope karena belum ada mekanisme backup. Lihat [K10](DECISIONS.md#k10). |
 | K11 | Dapatkan aset logo asli dan bukti kesiapan layanan sebelum rilis. Gunakan wordmark sementara. Layanan berbayar dan deployment memerlukan persetujuan tersendiri. |
 
 Untuk varian yang belum diputuskan, uji penolakan tanpa efek. Jangan menganggap usulan biaya, penghapusan permanen atau perubahan kalender lama sebagai syarat membuat transaksi biasa.
@@ -336,19 +336,15 @@ Prasyarat [BU-32](#bu-32-lanjutkan-draf-tanpa-koneksi) · [Arsitektur akses](ARC
 
 ### BU-34 Terima push tanpa bocor data
 
-Prasyarat [BU-27](#bu-27-kelola-inbox-dan-preferensi-sendiri), [BU-33](#bu-33-pasang-pwa-dan-kunci-layar), [K09](#keputusan-terbuka) · [Layanan](DATABASE.md#layanan-pendukung) · [R1–R3](DATABASE.md#akses-dan-rls) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
+Prasyarat [BU-27](#bu-27-kelola-inbox-dan-preferensi-sendiri), [BU-33](#bu-33-pasang-pwa-dan-kunci-layar) · [K09](DECISIONS.md#k09) · [Layanan](DATABASE.md#layanan-pendukung) · [R1–R3](DATABASE.md#akses-dan-rls) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
-- **Lingkup** — Kelola perangkat sesi melalui `v_my_push_subscriptions` dan kontrak K09. Worker memeriksa ulang izin ketika mengirim kejadian outbox.
+- **Lingkup** — Kelola perangkat sesi melalui `v_my_push_subscriptions` dan [kontrak K09](DECISIONS.md#k09). Worker memeriksa ulang izin ketika mengirim kejadian outbox.
 - **Kriteria** — Pesan layar terkunci generik. Endpoint aktif terikat satu pengguna. Buka pesan memicu autentikasi dan refetch lokal.
 - **Uji** — Izin ditolak, endpoint berpindah akun, retry worker, perubahan preferensi dan revoke setelah antre. Verifikasi penerimaan nyata termasuk iOS terpasang.
 
-### BU-35 Cadangkan dan pulihkan data
+### BU-35 Cadangkan dan pulihkan data (dibatalkan)
 
-Prasyarat [BU-04](#bu-04-alihkan-kepemilikan-dan-cabut-akses), [BU-19](#bu-19-setujui-dan-terima-pendanaan-pribadi), [BU-29](#bu-29-simpan-atau-hapus-foto-struk-privat), [K10](#keputusan-terbuka) · [Arsitektur akses](ARCHITECTURE.md#security) · [Rilis](PRD.md#release-gates) · [R1–R3](DATABASE.md#akses-dan-rls)
-
-- **Lingkup** — Alur cadangan manual terenkripsi, tinjau scope dan hak sebelum restore sesuai K10. Bedakan cadangan dari ekspor laporan.
-- **Kriteria** — Restore terisolasi mempertahankan jurnal dan pasangan transfer, tidak menghidupkan akses dicabut atau data yang wajib dihapus.
-- **Uji** — Pulihkan data sintetis, bandingkan saldo, revisi, pemilik, akses struk dan audit. Uji cadangan rusak, kunci salah dan membership lama.
+Scope dibatalkan oleh pemilik produk melalui [K10](DECISIONS.md#k10). Aplikasi belum memiliki mekanisme backup; BU-35 tidak dikerjakan dan bukan release gate.
 
 ## Tahap 7 — Verifikasi dan kesiapan rilis
 
@@ -362,19 +358,19 @@ Prasyarat [BU-09](#bu-09-rekonsiliasi-rekening), [BU-14](#bu-14-alokasikan-perse
 
 ### BU-37 Buktikan privasi dan aksesibilitas lintas perangkat
 
-Prasyarat [BU-31](#bu-31-ekspor-laporan-terotorisasi), [BU-34](#bu-34-terima-push-tanpa-bocor-data), [BU-35](#bu-35-cadangkan-dan-pulihkan-data), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) · [Rilis](PRD.md#release-gates) · [Uji API](SUPABASE_CONTRACTS.md#uji-kontrak) · [Aksesibilitas](DESIGN.md#tokens) · [States](DESIGN.md#states)
+Prasyarat [BU-31](#bu-31-ekspor-laporan-terotorisasi), [BU-34](#bu-34-terima-push-tanpa-bocor-data), [BU-36](#bu-36-buktikan-konsistensi-ledger-dan-laporan) · [Rilis](PRD.md#release-gates) · [Uji API](SUPABASE_CONTRACTS.md#uji-kontrak) · [Aksesibilitas](DESIGN.md#tokens) · [States](DESIGN.md#states)
 
-- **Lingkup** — Uji AC2, AC7 dan AC8 lintas sesi, jalur langsung API/Storage, Realtime, cache, push, OCR, restore, laporan serta ekspor. Tinjau semua layar dan state. Ulangi pengecekan izin sesudah pemulihan cadangan dengan data seluruh fitur.
+- **Lingkup** — Uji AC2, AC7 dan AC8 lintas sesi, jalur langsung API/Storage, Realtime, cache, push, OCR, laporan serta ekspor. Tinjau semua layar dan state.
 - **Kriteria** — Tidak ada data lintas akun. Pengguna dapat menyelesaikan alur dengan keyboard dan pembaca layar, light/dark, mobile dan desktop. Ada bukti perangkat untuk PWA dan push.
 - **Uji** — Gunakan owner, penerima, anggota ketiga serta anggota dicabut. Uji ID asing dan join, cursor, URL lama, revoke saat ekspor, pergantian akun offline, nominal tersamar dan reduced motion. Sertakan ACL-10 hingga ACL-12, RACE-08 dan E2E-01 untuk keputusan akses.
 
 ### BU-38 Verifikasi kesiapan operasi dan identitas
 
-Prasyarat [BU-34](#bu-34-terima-push-tanpa-bocor-data), [BU-35](#bu-35-cadangkan-dan-pulihkan-data), [K11](#keputusan-terbuka) · [Rilis](PRD.md#release-gates) · [Delivery](ARCHITECTURE.md#delivery) · [Brand](DESIGN.md#brand-identity)
+Prasyarat [BU-34](#bu-34-terima-push-tanpa-bocor-data), [K11](#keputusan-terbuka) · [Rilis](PRD.md#release-gates) · [Delivery](ARCHITECTURE.md#delivery) · [Brand](DESIGN.md#brand-identity)
 
-- **Lingkup** — Setelah aset asli tersedia, siapkan dan periksa aset resmi terang/gelap, ikon 192/512 dan maskable, SMTP, jadwal push, kuota gratis serta prosedur backup dan restore.
-- **Kriteria** — Logo asli dan izin penggunaan aset terkonfirmasi. Ada bukti pengiriman email, scheduler, kuota dan pemulihan. Catat biaya potensial tanpa mengaktifkan billing.
-- **Uji** — Instalasi dengan ikon akhir, tautan pemulihan, reminder bulanan, kegagalan terjadwal dan pemulihan sintetis. Rekam lingkungan dan waktu verifikasi.
+- **Lingkup** — Setelah aset asli tersedia, siapkan dan periksa aset resmi terang/gelap, ikon 192/512 dan maskable, SMTP, jadwal push dan kuota gratis.
+- **Kriteria** — Logo asli dan izin penggunaan aset terkonfirmasi. Ada bukti pengiriman email, scheduler dan kuota. Catat biaya potensial tanpa mengaktifkan billing.
+- **Uji** — Instalasi dengan ikon akhir, tautan pemulihan akun, reminder bulanan dan kegagalan terjadwal. Rekam lingkungan dan waktu verifikasi.
 
 ### BU-39 Putuskan kesiapan rilis MVP
 

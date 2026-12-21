@@ -25,7 +25,7 @@ Untuk [keputusan akses](DECISIONS.md#jejak-verifikasi), dahulukan ACL-10 (pratin
 
 1. **Saat satu slice berubah**, ambil seluruh kasus yang menyebut ID BU itu di [katalog](TEST_CASES.md), termasuk kasus lintas fitur yang sudah dapat dijalankan. Sertakan jalur berhasil, gagal dan akses ditolak. Catat prasyarat yang belum tersedia. Rujuk [syarat selesai](PLAN.md#syarat-selesai-setiap-tugas) untuk lint, typecheck, build, review migrasi dan tes yang relevan.
 2. **Sebelum menggabungkan perubahan bersama**, perluas menurut tabel berikut. Jalankan gabungan baris bila beberapa batas tersentuh. Setelah perbaikan, reproduksi kasus asal lalu uji varian berdekatan dan regresi terdampak. Jangan mengubah kegagalan menjadi lulus karena percobaan ulang kebetulan berhasil.
-3. **Untuk kandidat MVP**, jalankan seluruh kasus yang berlaku pada revisi aplikasi, skema, policy dan konfigurasi yang sama. Sertakan bukti perangkat, pemulihan dan [release gates PRD](PRD.md#release-gates). Catat ulang validitas bukti jika revisi berubah.
+3. **Untuk kandidat MVP**, jalankan seluruh kasus yang berlaku pada revisi aplikasi, skema, policy dan konfigurasi yang sama. Sertakan bukti perangkat dan [release gates PRD](PRD.md#release-gates). Backup/restore tidak menjadi gate saat ini sesuai K10. Catat ulang validitas bukti jika revisi berubah.
 
 | Perubahan | Perluas ke |
 | --- | --- |
@@ -44,7 +44,7 @@ Untuk [keputusan akses](DECISIONS.md#jejak-verifikasi), dahulukan ACL-10 (pratin
 | API | Supabase dengan sesi pengguna yang berbeda. Periksa status, kode, bentuk respons, daftar field, visibilitas per kanal dan efek persisten. Gunakan [kontrak API](SUPABASE_CONTRACTS.md#uji-kontrak). |
 | CON | Dua koneksi independen ke database yang sama, identitas dan transaksi terpisah. Rekam urutan perolehan lock, hasil tiap sesi dan hasil pembacaan baru setelah keduanya selesai. |
 | WEB | Playwright melalui build statis dan backend uji, konteks browser terpisah atau profil yang sengaja dipakai bergantian. Tempat tes yang direncanakan `tests/e2e`. Amati UI, request, hasil refetch dan cache. |
-| DEV | Uji perangkat dan layanan uji nyata untuk kamera, instalasi, WebAuthn bila tersedia, push termasuk iOS Home Screen, SMTP dan restore. Catat OS, browser, mode instalasi serta izin. Mock dan emulasi tidak membuktikan penerimaan pesan atau perilaku perangkat fisik. |
+| DEV | Uji perangkat dan layanan uji nyata untuk kamera, instalasi, WebAuthn bila tersedia, push termasuk iOS Home Screen serta SMTP. Catat OS, browser, mode instalasi serta izin. Mock dan emulasi tidak membuktikan penerimaan pesan atau perilaku perangkat fisik. |
 
 ## Data dan pembanding
 
@@ -89,11 +89,11 @@ Pemetaan ke [PRD](PRD.md#acceptance-criteria) dan [tugas implementasi](PLAN.md#c
 
 ## Ketergantungan keputusan
 
-Gunakan [daftar K02–K11](PLAN.md#keputusan-terbuka) bersama [batas operasi](SUPABASE_CONTRACTS.md#batas-keputusan). Kasus yang mempunyai prasyarat K tetap dapat menguji invariant yang sudah pasti. Untuk varian yang belum tersedia, pastikan aksi tidak diterbitkan atau ditolak tanpa efek dengan `UNSUPPORTED_OPERATION` pada RPC yang berlaku. Catat hasil negatif itu terpisah dari jalur positif yang masih tertahan.
+Gunakan [daftar K02–K11](PLAN.md#keputusan-terbuka) bersama [batas operasi](SUPABASE_CONTRACTS.md#batas-keputusan). K10 membatalkan backup/restore dari scope. Kasus yang mempunyai prasyarat K tetap dapat menguji invariant yang sudah pasti. Untuk varian yang belum tersedia, pastikan aksi tidak diterbitkan atau ditolak tanpa efek dengan `UNSUPPORTED_OPERATION` pada RPC yang berlaku. Catat hasil negatif itu terpisah dari jalur positif yang masih tertahan.
 
 - K02 menentukan rekening eligible. Contoh rumus dengan kas diketahui tidak membuktikan pemilihan rekening.
 - K03–K08 memerlukan contoh nilai dan hasil yang disetujui untuk persentase, defisit bersaing, pengembalian pribadi, cicilan, pengakuan kredit serta refund. Jangan menebak cara pembagian, TTL pengajuan privat atau biaya. Ulangi varian lintas fitur setelah keputusan dicatat.
-- K09–K11 memerlukan kontrak endpoint, aturan pemulihan dan bukti operasi serta aset. Uji session dan RLS yang independen tetap berjalan. Layanan berbayar dan deployment memerlukan persetujuan tersendiri.
+- K09 sudah diputuskan: uji kepemilikan endpoint, revoke, pergantian akun dan payload generik. K10 dibatalkan. K11 tetap memerlukan bukti operasi serta aset. Uji session dan RLS yang independen tetap berjalan. Layanan berbayar dan deployment memerlukan persetujuan tersendiri.
 
 ## Pencatatan hasil dan keputusan rilis
 
@@ -107,5 +107,5 @@ Catat satu hasil per ID dan varian pada revisi yang diuji. Hubungkan ringkasanny
 | Disposisi | Belum diuji, Lulus, Gagal atau Terhambat. Sertakan lokasi bukti tersanitasi, alasan, tindak lanjut dan hasil uji ulang bila ada |
 
 - **BU-36** memerlukan pemeriksaan finansial AC1, AC3–AC6, termasuk konkurensi, rollback, replay dan pembandingan proyeksi. **BU-37** memerlukan AC2, AC7, AC8, pengujian lintas peran, aksesibilitas dan perangkat. Gunakan minimal dua akun berbeda serta anggota ketiga, owner dan akses dicabut.
-- **BU-38** memerlukan bukti logo asli, ikon, SMTP, push scheduler, kuota dan restore. **BU-39** meninjau bukti pada kandidat yang sama, termasuk build statis, lint, typecheck, unit, integrasi, SQL/RLS, E2E serta review migrasi.
+- **BU-38** memerlukan bukti logo asli, ikon, SMTP, push scheduler dan kuota. **BU-39** meninjau bukti pada kandidat yang sama, termasuk build statis, lint, typecheck, unit, integrasi, SQL/RLS, E2E serta review migrasi.
 - Tahan rilis jika ada AC atau gate wajib gagal, terhambat atau belum dibuktikan, temuan keamanan kritis terbuka, atau inkonsistensi ledger. Tindak lanjuti kegagalan P0 sebelum menyatakan alur aman. Catat dampak dan tindak lanjut temuan lain. Persentase lulus keseluruhan tidak menggantikan bukti per AC. Keputusan layak rilis tidak mengizinkan deployment.

@@ -1,6 +1,6 @@
-# berUang — Keputusan akses workspace
+# berUang — Keputusan produk dan akses
 
-**Disetujui pemilik produk pada 19 Desember 2026** melalui konfirmasi atas rekomendasi 1B, 2A dan 3C. Ketiganya memperjelas [workspace dan privasi](PRD.md#workspace-dan-privasi). Lihat [K02](#k02) untuk cakupan kas BU-11 dan [K03–K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
+**R01, R02, K01 dan K02 disetujui pemilik produk pada 19 Desember 2026.** K09 kini diputuskan; K10 dibatalkan pemilik produk. Keduanya memperjelas scope push dan backup. Lihat [K02](#k02) untuk cakupan kas BU-11 serta [K03–K08 dan K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
 
 ## R01
 
@@ -33,9 +33,17 @@ Hak transaksi bersama, alokasi manual, transfer budget, setor dan tarik tabungan
 
 Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk alokasi dan Total saldo di Beranda mencakup rekening aktif `cash`, `bank` dan `e_wallet`. Kecualikan kredit, rekening arsip, piutang dan akun lawan. Untuk menghitung dana bebas dan defisit, ikuti [B1–B2](DATABASE.md#budget-dan-periode). Verifikasi dengan [HOME-03](TEST_CASES.md#home-beranda).
 
+## K09
+
+**Kepemilikan endpoint push** — Satu endpoint browser/perangkat hanya boleh terikat ke satu pengguna pada satu waktu; satu pengguna boleh punya beberapa perangkat. Registrasi dan pencabutan wajib memakai sesi Auth aktif. Endpoint yang sudah terikat ke pengguna lain ditolak dan tidak boleh dipindahkan oleh registrasi akun baru. Pengguna hanya dapat membaca ID langganannya sendiri; endpoint dan kunci perangkat tidak pernah dikembalikan lewat query. Saat logout atau ganti akun, cabut langganan di server sebelum akun berganti; bila endpoint aktif dan perangkat offline, tahan pergantian akun sampai pencabutan terkonfirmasi. Worker memeriksa ulang status endpoint, preferensi dan membership sebelum mengirim. Payload push generik tanpa nominal, merchant, workspace privat atau detail transaksi. Endpoint yang dinyatakan kedaluwarsa oleh layanan push dinonaktifkan.
+
+## K10
+
+**Dibatalkan pemilik produk** — Backup dan restore tidak termasuk scope saat ini karena aplikasi belum menyediakan mekanisme backup. Jangan jadikan backup/restore sebagai acceptance atau release gate. Jika fitur ini dibuka lagi, tetapkan keputusan baru untuk retensi, pemulihan hak, kunci dan validasi data sebelum implementasi.
+
 ## K12
 
-**App lock dan draf offline** — Gunakan PIN lokal enam angka. Kunci aplikasi ketika dokumen masuk background. PIN membuka kunci AES-GCM untuk cache rekening/budget dan antrean draf di IndexedDB; material kunci hanya berada di memori saat terbuka. PIN tidak menggantikan autentikasi atau RLS. Draf offline mewajibkan PIN. Reset PIN melalui logout yang juga menghapus data lokal. Push dan backup tetap menunggu keputusan K09 dan K10.
+**App lock dan draf offline** — Gunakan PIN lokal enam angka. Kunci aplikasi ketika dokumen masuk background. PIN membuka kunci AES-GCM untuk cache rekening/budget dan antrean draf di IndexedDB; material kunci hanya berada di memori saat terbuka. PIN tidak menggantikan autentikasi atau RLS. Draf offline mewajibkan PIN. Reset PIN melalui logout yang juga menghapus data lokal. Push mengikuti K09; backup/restore dibatalkan oleh K10.
 
 ## Jejak verifikasi
 
@@ -44,5 +52,6 @@ Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk a
 | R01 | BU-03 | ACL-04, ACL-10, RACE-08, E2E-01 |
 | R02 | BU-04 | ACL-05, ACL-11, RACE-08, E2E-01 |
 | K01 | Per aksi pada tabel di atas dan kontrol penutupan periode di BU-15 | ACL-12, termasuk pengujian ulang saat varian BU-14 dan BU-23 tersedia |
+| K09 | BU-34 | ACL-08, E2E-07, E2E-09 |
 
 Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.md#akses-dan-rls), [RPC baca](SUPABASE_CONTRACTS.md#rpc-baca-dan-halaman) dan [mutasi keanggotaan](SUPABASE_CONTRACTS.md#workspace-dan-undangan). Status implementasi dan bukti uji dicatat di [tracker](PROGRESS.md).

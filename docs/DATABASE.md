@@ -358,4 +358,4 @@ Berikut kriteria uji untuk `supabase/tests` dan E2E sesudah implementasi. Gunaka
 - **Kredit dan utang** — saat pembebanan budget/kategori pembelian kredit, perlakuan saldo awal utang, biaya tambahan, pembagian cicilan serta kelebihan bayar. Jangan otomatis mengakui selisih sebagai biaya atau pendapatan.
 - **Refund** — kewajiban tautan ke asal, batas kumulatif, pengembalian parsial per split, pemulihan envelope lintas periode serta refund kredit sebelum atau sesudah pelunasan.
 - **Privat** — masa berlaku, penolakan atau pembatalan pengajuan dan aturan pengembalian sebagian, termasuk tujuan budget keluarga. Jangan meminjam TTL undangan untuk funding.
-- **Lifecycle** — perubahan kalender atau zona waktu yang sudah dipakai, retensi, penghapusan permanen dan pemulihan akses setelah restore. Arsip tetap mempertahankan histori.
+- **Lifecycle** — perubahan kalender atau zona waktu yang sudah dipakai, retensi dan penghapusan permanen. Backup/restore tidak termasuk scope saat ini sesuai K10; bila dibuka kembali, pemulihan akses perlu keputusan terpisah. Arsip tetap mempertahankan histori.

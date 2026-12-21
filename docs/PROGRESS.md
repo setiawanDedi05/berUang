@@ -88,8 +88,8 @@
 | [BU-31](PLAN.md#bu-31-ekspor-laporan-terotorisasi) | Ekspor laporan terotorisasi | Menunggu | — | — |
 | [BU-32](PLAN.md#bu-32-lanjutkan-draf-tanpa-koneksi) | Lanjutkan draf tanpa koneksi | Aktif | K12 | Antrean banyak draf dan cache rekening/budget tersimpan di IndexedDB terenkripsi AES-GCM, scoped per user/workspace. PIN wajib dan kunci hanya hidup saat unlock. Tombol global `Sync draf (n)` muncul saat antrean berisi transaksi; pengguna meninjau ringkasan lalu sync berurutan. Cache tidak memuat saldo; tidak ada kirim otomatis. Uji offline/reconnect, reload, logout, ganti user, revoke dan PIN masih pending. |
 | [BU-33](PLAN.md#bu-33-pasang-pwa-dan-kunci-layar) | Pasang PWA dan kunci layar | Aktif | K12 | PIN lokal PBKDF2 dengan salt acak, kunci AES-GCM diturunkan dari PIN dan hanya disimpan di memori saat unlock. Lock saat app masuk background, reset melalui logout; shell offline dan kontrol install/update sudah ada. Tidak menggantikan Auth/RLS. Masking angka belum ada; uji PIN gagal, background, install dan update pada perangkat masih pending. |
-| [BU-34](PLAN.md#bu-34-terima-push-tanpa-bocor-data) | Terima push tanpa bocor data | Keputusan | K09 | — |
-| [BU-35](PLAN.md#bu-35-cadangkan-dan-pulihkan-data) | Cadangkan dan pulihkan data | Keputusan | K10 | — |
+| [BU-34](PLAN.md#bu-34-terima-push-tanpa-bocor-data) | Terima push tanpa bocor data | Menunggu | K09 disetujui | Implementasi menunggu BU-27 dan bukti scheduler/perangkat. Endpoint satu pengguna, revoke sebelum ganti akun, worker cek ulang hak dan payload generik tercatat di `DECISIONS.md#k09`. |
+| [BU-35](PLAN.md#bu-35-cadangkan-dan-pulihkan-data-dibatalkan) | Cadangkan dan pulihkan data | Dibatalkan | K10 | Pemilik produk membatalkan scope melalui K10. Aplikasi belum menyediakan mekanisme backup; bukan release gate. |
 
 ## 7. Verifikasi dan kesiapan rilis
 
@@ -108,7 +108,7 @@ Gunakan [pemetaan AC ke kasus](TEST_STRATEGY.md#jejak-penerimaan), [katalog kasu
 | --- | --- | --- | --- |
 | BU-36 | AC1, AC3, AC4, AC5, AC6 | Belum diuji | — |
 | BU-37 | AC2, AC7, AC8, perangkat, privasi dan aksesibilitas | Belum diuji | — |
-| BU-38 | Aset asli, SMTP, push, kuota dan restore | Belum diverifikasi | — |
+| BU-38 | Aset asli, SMTP, push dan kuota | Belum diverifikasi | — |
 | BU-39 | [Seluruh gate PRD](PRD.md#release-gates) dan CI kandidat rilis | Belum dinilai | — |
 
 Pemetaan [AC ke tugas](PLAN.md#cakupan-acceptance-criteria) menjadi acuan pengumpulan bukti. Status siap rilis tidak memberikan izin deployment.

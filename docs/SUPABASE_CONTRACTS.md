@@ -197,7 +197,7 @@ Tanggal kedua sisi diturunkan dari satu waktu kejadian server sesuai zona masing
 
 Pada operasi `save_*`, tanpa ID berarti buat, ID yang diberikan harus menunjuk objek yang sudah ada di W. Perubahan yang dilindungi V workspace juga menaikkan versi workspace. Jangan menggunakan versi workspace bersama untuk mengungkap perubahan privat antar-workspace.
 
-**Batas layanan lain.** Login, pemulihan sesi dan logout melalui Supabase Auth. Pendaftaran push terikat identitas sesi dengan satu pemilik aktif per endpoint. Lepas pengikatan sebelum pergantian akun. Jangan membuat workspace semu untuk idempotensi profil atau perangkat. Kontrak mutasi identitas global memerlukan scope tersendiri. Akses foto memerlukan pengecekan membership dan relasi struk untuk setiap penerbitan URL Storage privat berumur pendek. Upload, penghapusan objek dan pembersihan file yatim di luar commit jurnal. URL lama bisa tetap berlaku sampai kedaluwarsa. Realtime hanya mengirim invalidasi lokal. Worker outbox mengecek ulang hak penerima dan endpoint sebelum pengiriman. Refetch memakai sesi aktif, kosongkan cache saat pengguna berganti, logout atau pencabutan terdeteksi.
+**Batas layanan lain.** Login, pemulihan sesi dan logout melalui Supabase Auth. Ikuti [K09](DECISIONS.md#k09): endpoint terikat satu pengguna, endpoint milik akun lain ditolak, cabut di server sebelum akun berganti dan tahan pergantian offline sampai revoke terkonfirmasi. Worker outbox mengecek ulang endpoint, preferensi dan membership sebelum mengirim payload generik. Jangan membuat workspace semu untuk idempotensi profil atau perangkat. Kontrak mutasi identitas global memerlukan scope tersendiri. Akses foto memerlukan pengecekan membership dan relasi struk untuk setiap penerbitan URL Storage privat berumur pendek. Upload, penghapusan objek dan pembersihan file yatim di luar commit jurnal. URL lama bisa tetap berlaku sampai kedaluwarsa. Realtime hanya mengirim invalidasi lokal. Refetch memakai sesi aktif, kosongkan cache saat pengguna berganti, logout atau pencabutan terdeteksi.
 
 ## Idempotensi dan konkurensi
 
@@ -381,7 +381,7 @@ Ikuti [keputusan yang masih terbuka](DATABASE.md#keputusan-yang-masih-terbuka). 
 - Pengakuan budget/kategori kredit dan paylater, utang awal, biaya nonnol, aturan pembagian cicilan serta kelebihan bayar belum ditentukan. Kontrak tidak menciptakan default biaya.
 - `refund` dan `refund_of_id` dicadangkan hingga batas kumulatif, tautan asal, split dan periode ditentukan. Jangan meniru refund sebagai income.
 - Pengajuan privat tidak memakai TTL undangan. Belum ada aksi cancel, reject atau expiry yang disetujui. `return_private_funding` mencatat bentuk kontrak, belum dapat dieksekusi sampai aturan nominal dan tujuan budget keluarga ditentukan.
-- Perubahan kalender historis, penghapusan permanen serta pemulihan akses memerlukan keputusan lifecycle. Jangan menyediakan jalur lain melalui update biasa.
+- Perubahan kalender historis dan penghapusan permanen memerlukan keputusan lifecycle. Backup/restore tidak disediakan dalam scope saat ini sesuai K10. Jangan menyediakan jalur lain melalui update biasa.
 
 ## Uji kontrak
 

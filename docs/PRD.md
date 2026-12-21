@@ -63,6 +63,6 @@ Nama berUang; maskot beruang monokrom. Tagline usulan: Atur uang, lebih tenang. 
 
 ## Release gates
 - Semua acceptance criteria lulus dengan data sintetis dan minimal dua akun berbeda; uji anggota ketiga, owner, anggota dicabut dan akses langsung API/storage.
-- Uji restore backup, instalasi PWA, draft offline, light/dark, keyboard, mobile dan desktop.
+- Uji instalasi PWA, draf offline terenkripsi, light/dark, keyboard, mobile dan desktop. Backup/restore dikeluarkan dari scope saat ini melalui [K10](DECISIONS.md#k10).
 - Tidak ada temuan kritis keamanan atau inkonsistensi ledger terbuka.
 - Aset logo asli, SMTP dan push scheduler diverifikasi sebelum rilis; tidak ada layanan berbayar tanpa persetujuan.
