@@ -276,7 +276,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
     const requestId = dataRequestSequence.current;
     void request
       .catch(() => {
-        if (requestId === dataRequestSequence.current) setError(online ? 'Data transaksi belum dapat dimuat.' : 'Data rekening dan budget belum tersimpan di perangkat. Sambungkan internet untuk memuatnya terlebih dahulu.');
+        if (requestId === dataRequestSequence.current) setError(online ? 'Data transaksi belum dapat dimuat.' : 'Data dompet dan budget belum tersimpan di perangkat. Sambungkan internet untuk memuatnya terlebih dahulu.');
       })
       .finally(() => {
         if (requestId === dataRequestSequence.current) setDataLoading(false);
@@ -394,7 +394,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
       return;
     }
     if (!pendingDraft && !canSaveDraft) {
-      setError('Pastikan rekening dan nominal sudah lengkap.');
+      setError('Pastikan dompet dan nominal sudah lengkap.');
       return;
     }
     if (!online) {
@@ -518,7 +518,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 <div className="flex flex-col gap-4">
                   <Alert title="Hasil pengiriman belum pasti">Draf dikunci agar percobaan ulang mengirim data yang sama dengan kunci idempotensi yang sama. Tidak ada pengiriman otomatis.</Alert>
                   <dl className="grid gap-2 rounded-xl border p-3 text-sm">
-                    <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Rekening</dt><dd className="text-right">{accounts.find((item) => item.id === pendingDraft.payload.accountId)?.name ?? 'Rekening tersimpan'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dompet</dt><dd className="text-right">{accounts.find((item) => item.id === pendingDraft.payload.accountId)?.name ?? 'Dompet tersimpan'}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Tanggal</dt><dd>{formatDisplayDate(pendingDraft.payload.date)}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Nominal</dt><dd>{formatAmount(pendingDraft.payload.amount)}</dd></div>
                     {pendingDraft.payload.splits.map((split, index) => <div key={`${pendingDraft.key}-${index}`} className="flex justify-between gap-3 border-t pt-2"><dt>{split.itemName || `Bagian ${index + 1}`}</dt><dd>{formatAmount(split.amount)}</dd></div>)}
@@ -527,14 +527,14 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 </div>
               ) : <>
               {active && !dataLoading && activeAccounts.length === 0 ? (
-                !online ? <Alert title="Referensi rekening belum tersimpan">Sambungkan internet saat PIN terbuka agar rekening dapat dicache terenkripsi untuk dipakai offline.</Alert> :
-                <Alert title="Rekening belum tersedia">
-                  Tambahkan rekening terlebih dahulu sebelum mencatat transaksi.{' '}
+                !online ? <Alert title="Referensi dompet belum tersimpan">Sambungkan internet saat PIN terbuka agar dompet dapat dicache terenkripsi untuk dipakai offline.</Alert> :
+                <Alert title="Dompet belum tersedia">
+                  Tambahkan dompet terlebih dahulu sebelum mencatat transaksi.{' '}
                   <Link
                     href="/accounts/"
                     className="font-semibold underline underline-offset-2"
                   >
-                    Buka halaman rekening
+                    Buka halaman dompet
                   </Link>
                 </Alert>
               ) : null}
@@ -551,15 +551,15 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 </Alert>
               ) : null}
               <Select
-                label={type === 'expense' ? 'Rekening pembayaran' : 'Rekening penerima'}
+                label={type === 'expense' ? 'Dompet pembayaran' : 'Dompet penerima'}
                 value={accountId}
                 onValueChange={setAccountId}
-                placeholder="Pilih rekening"
+                placeholder="Pilih dompet"
                 options={activeAccounts.map((item) => ({ value: item.id, label: item.name }))}
               />
               {type === 'expense' ? (
                 <p className="-mt-3 text-xs text-muted-foreground">
-                  Saldo rekening pembayaran berkurang sebesar total transaksi. Budget pada pembagian
+                  Saldo dompet pembayaran berkurang sebesar total transaksi. Budget pada pembagian
                   di bawah juga berkurang sesuai nominal bagiannya.
                 </p>
               ) : null}

@@ -12,10 +12,10 @@ export function humanizeTransactionError(cause: unknown): string {
     .join(' ');
 
   if (message.includes('INSUFFICIENT_FUNDS')) {
-    return 'Saldo rekening tidak mencukupi. Kurangi nominal atau pilih rekening lain.';
+    return 'Saldo dompet tidak mencukupi. Kurangi nominal atau pilih dompet lain.';
   }
   if (message.includes('CREDIT_LIMIT_EXCEEDED')) {
-    return 'Transaksi melebihi limit kredit rekening ini.';
+    return 'Transaksi melebihi limit kredit yang tersedia.';
   }
   if (message.includes('DUPLICATE_SPLIT_CATEGORY')) {
     return 'Satu kategori hanya boleh dipakai sekali dalam transaksi.';
@@ -30,13 +30,13 @@ export function humanizeTransactionError(cause: unknown): string {
     return 'Nominal transaksi tidak valid atau melebihi batas yang diperbolehkan.';
   }
   if (message.includes('ACCOUNT_PERIOD_MISMATCH')) {
-    return 'Pilih rekening yang tersedia pada periode tanggal transaksi.';
+    return 'Pilih dompet yang tersedia pada periode tanggal transaksi.';
   }
   if (message.includes('FORBIDDEN')) {
     return 'Anda tidak memiliki izin untuk mencatat transaksi di workspace ini.';
   }
   if (message.includes('INVALID_REQUEST')) {
-    return 'Data transaksi tidak valid atau rekening sudah tidak tersedia.';
+    return 'Data transaksi tidak valid atau dompet sudah tidak tersedia.';
   }
   if (message.includes('network') || message.includes('fetch')) {
     return 'Koneksi bermasalah. Periksa internet lalu coba lagi.';
@@ -58,19 +58,19 @@ export function humanizeTransferError(cause: unknown): string {
     .join(' ');
 
   if (message.includes('INSUFFICIENT_FUNDS')) {
-    return 'Saldo rekening sumber tidak mencukupi untuk transfer ini.';
+    return 'Saldo dompet sumber tidak mencukupi untuk transfer ini.';
   }
   if (message.includes('CREDIT_LIMIT_EXCEEDED')) {
-    return 'Transfer melebihi limit kredit rekening sumber.';
+    return 'Transfer melebihi limit kredit yang tersedia di dompet sumber.';
   }
   if (message.includes('FORBIDDEN')) {
     return 'Anda tidak memiliki izin untuk transfer di workspace ini.';
   }
   if (message.includes('ACCOUNT_PERIOD_MISMATCH')) {
-    return 'Rekening sumber dan tujuan harus tersedia pada periode transfer.';
+    return 'Dompet sumber dan tujuan harus tersedia pada periode transfer.';
   }
   if (message.includes('INVALID_REQUEST')) {
-    return 'Rekening sumber dan tujuan harus berbeda, aktif, dan berada di workspace yang sama.';
+    return 'Dompet sumber dan tujuan harus berbeda, aktif, dan berada di workspace yang sama.';
   }
   if (message.includes('INVALID_AMOUNT')) {
     return 'Nominal transfer tidak valid atau melebihi batas yang diperbolehkan.';

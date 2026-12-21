@@ -4,10 +4,10 @@ import { humanizeTransactionError, humanizeTransferError } from './transaction-e
 describe('transaction error messages', () => {
   it('explains insufficient funds', () => {
     expect(humanizeTransactionError(new Error('INSUFFICIENT_FUNDS'))).toContain(
-      'Saldo rekening tidak mencukupi',
+      'Saldo dompet tidak mencukupi',
     );
     expect(humanizeTransactionError({ code: 'P0001', message: 'INSUFFICIENT_FUNDS' })).toContain(
-      'Saldo rekening tidak mencukupi',
+      'Saldo dompet tidak mencukupi',
     );
   });
 
@@ -19,10 +19,10 @@ describe('transaction error messages', () => {
 
   it('classifies transfer errors', () => {
     expect(humanizeTransferError(new Error('INVALID_REQUEST'))).toContain(
-      'Rekening sumber dan tujuan harus berbeda',
+      'Dompet sumber dan tujuan harus berbeda',
     );
     expect(humanizeTransferError(new Error('INSUFFICIENT_FUNDS'))).toContain(
-      'Saldo rekening sumber tidak mencukupi',
+      'Saldo dompet sumber tidak mencukupi',
     );
   });
 });

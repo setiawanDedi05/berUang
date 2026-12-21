@@ -182,7 +182,7 @@ export function TransferDialog({
       return;
     }
     if (!pendingDraft && !canSaveDraft) {
-      setErrorToast('Pilih rekening sumber, tujuan, dan nominal transfer yang valid.');
+      setErrorToast('Pilih dompet sumber, tujuan, dan nominal transfer yang valid.');
       return;
     }
     if (!online) {
@@ -259,7 +259,7 @@ export function TransferDialog({
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} title="Transfer antar rekening">
+      <Dialog open={open} onClose={onClose} title="Transfer antar dompet">
         {savedDrafts.length ? (
           <section className="mb-4 rounded-xl border p-3">
             <h2 className="text-sm font-semibold">Draf transfer tersimpan ({savedDrafts.length})</h2>
@@ -279,8 +279,8 @@ export function TransferDialog({
           <div className="flex flex-col gap-4">
             <Alert title="Hasil pengiriman belum pasti">Draf dikunci agar percobaan ulang mengirim payload yang sama dengan kunci idempotensi yang sama. Tidak ada pengiriman otomatis.</Alert>
             <dl className="grid gap-2 rounded-xl border p-3 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dari</dt><dd>{accounts.find((account) => account.id === pendingDraft.payload.sourceAccountId)?.name ?? 'Rekening tersimpan'}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Ke</dt><dd>{accounts.find((account) => account.id === pendingDraft.payload.destinationAccountId)?.name ?? 'Rekening tersimpan'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dari</dt><dd>{accounts.find((account) => account.id === pendingDraft.payload.sourceAccountId)?.name ?? 'Dompet tersimpan'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Ke</dt><dd>{accounts.find((account) => account.id === pendingDraft.payload.destinationAccountId)?.name ?? 'Dompet tersimpan'}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Tanggal</dt><dd>{formatDisplayDate(pendingDraft.payload.date)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Nominal</dt><dd>{formatAmount(pendingDraft.payload.amount)}</dd></div>
             </dl>
@@ -288,11 +288,11 @@ export function TransferDialog({
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {activeAccounts.length < 2 ? <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">Minimal dua rekening aktif diperlukan untuk melakukan transfer.</p> : null}
-            {!online && !offlineEncryptionKey ? <Alert title="PIN diperlukan untuk draf offline">Aktifkan PIN aplikasi saat online agar rekening dan draf dapat disimpan terenkripsi di perangkat.</Alert> : null}
+            {activeAccounts.length < 2 ? <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">Minimal dua dompet aktif diperlukan untuk melakukan transfer.</p> : null}
+            {!online && !offlineEncryptionKey ? <Alert title="PIN diperlukan untuk draf offline">Aktifkan PIN aplikasi saat online agar dompet dan draf dapat disimpan terenkripsi di perangkat.</Alert> : null}
             {!online && dirty ? <Alert title="Belum menjadi transaksi">Tekan “Simpan draf offline” untuk memasukkan transfer ke antrean terenkripsi. Saldo belum berubah.</Alert> : null}
-            <Select label="Rekening sumber" value={sourceAccountId} onValueChange={setSourceAccountId} placeholder="Pilih rekening sumber" options={activeAccounts.map((account) => ({ value: account.id, label: account.name }))} />
-            <Select label="Rekening tujuan" value={destinationAccountId} onValueChange={setDestinationAccountId} placeholder="Pilih rekening tujuan" options={activeAccounts.filter((account) => account.id !== sourceAccountId).map((account) => ({ value: account.id, label: account.name }))} />
+            <Select label="Dompet sumber" value={sourceAccountId} onValueChange={setSourceAccountId} placeholder="Pilih dompet sumber" options={activeAccounts.map((account) => ({ value: account.id, label: account.name }))} />
+            <Select label="Dompet tujuan" value={destinationAccountId} onValueChange={setDestinationAccountId} placeholder="Pilih dompet tujuan" options={activeAccounts.filter((account) => account.id !== sourceAccountId).map((account) => ({ value: account.id, label: account.name }))} />
             <Input label="Nominal transfer" inputMode="numeric" value={formatAmount(amount)} onChange={(event) => setAmount(cleanAmount(event.target.value))} />
             <DatePicker label="Tanggal transfer" value={date} onChange={setDate} />
             <Input label="Catatan (opsional)" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Contoh: pindah dana ke tabungan" />

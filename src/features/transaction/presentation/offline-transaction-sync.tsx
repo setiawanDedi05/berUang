@@ -199,7 +199,7 @@ export function OfflineTransactionSync() {
               <li key={`${draft.kind}:${draft.draftId}`} className="border-b py-3 text-sm">
                 <div className="flex justify-between gap-3"><span className="font-medium">{draft.kind === 'expense' ? 'Pengeluaran' : draft.kind === 'income' ? 'Pemasukan' : 'Transfer'}</span><span>{formatAmount(draft.payload.amount)}</span></div>
                 <div className="mt-1 text-xs text-muted-foreground">{formatDisplayDate(draft.payload.date)}{draft.pending ? ' · Hasil kirim sebelumnya belum pasti' : ''}</div>
-                {draft.kind === 'transfer' ? <p className="mt-1 text-xs text-muted-foreground">{labels[draft.payload.sourceAccountId] ?? 'Rekening sumber'} → {labels[draft.payload.destinationAccountId] ?? 'Rekening tujuan'}</p> : <p className="mt-1 text-xs text-muted-foreground">{labels[draft.payload.accountId] ?? 'Rekening tersimpan'}</p>}
+                {draft.kind === 'transfer' ? <p className="mt-1 text-xs text-muted-foreground">{labels[draft.payload.sourceAccountId] ?? 'Dompet sumber'} → {labels[draft.payload.destinationAccountId] ?? 'Dompet tujuan'}</p> : <p className="mt-1 text-xs text-muted-foreground">{labels[draft.payload.accountId] ?? 'Dompet tersimpan'}</p>}
                 {draft.payload.note ? <p className="mt-1 text-xs text-muted-foreground">{draft.payload.note}</p> : null}
                 {draft.kind === 'expense' ? draft.payload.splits.map((split, index) => <p key={`${draft.draftId}-${index}`} className="mt-1 text-xs text-muted-foreground">{split.itemName || `Bagian ${index + 1}`} · {labels[split.budgetId] ?? 'Budget tersimpan'} · {formatAmount(split.amount)}</p>) : null}
               </li>

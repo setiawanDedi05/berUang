@@ -12,9 +12,9 @@ import { createAccountService, type Account } from '../account-service';
 
 const ACCOUNT_TYPES = [
   { value: 'cash', label: 'Tunai' },
-  { value: 'bank', label: 'Bank' },
-  { value: 'e_wallet', label: 'Dompet digital' },
-  { value: 'credit', label: 'Kredit' },
+  { value: 'bank', label: 'Rekening bank' },
+  { value: 'e_wallet', label: 'E-wallet' },
+  { value: 'credit', label: 'Kartu kredit' },
 ];
 
 function digits(value: string): string {
@@ -39,8 +39,8 @@ function localDate(timezone: string): string {
 function accountError(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause ?? '');
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
-  if (message.includes('INVALID_REQUEST')) return 'Data rekening tidak valid. Periksa isian lalu coba lagi.';
-  if (message.includes('STALE_VERSION')) return 'Rekening sudah berubah. Muat ulang lalu coba lagi.';
+  if (message.includes('INVALID_REQUEST')) return 'Data dompet tidak valid. Periksa isian lalu coba lagi.';
+  if (message.includes('STALE_VERSION')) return 'Dompet sudah berubah. Muat ulang lalu coba lagi.';
   if (message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')) {
     return 'Koneksi bermasalah. Periksa internet lalu coba lagi.';
   }
@@ -100,7 +100,7 @@ export function AccountsView() {
       setPeriodId(selectedPeriod?.id ?? null);
       setAccounts(nextAccounts);
     } catch (cause) {
-      if (requestId === requestSequence.current) setError(accountError(cause, 'Rekening gagal dimuat.'));
+      if (requestId === requestSequence.current) setError(accountError(cause, 'Dompet gagal dimuat.'));
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
@@ -169,9 +169,9 @@ export function AccountsView() {
       });
       await loadAccounts(periodId);
       setFormOpen(false);
-      setToast(editId ? 'Rekening diperbarui' : 'Rekening ditambahkan');
+      setToast(editId ? 'Dompet diperbarui' : 'Dompet ditambahkan');
     } catch (cause) {
-      setError(accountError(cause, 'Rekening gagal disimpan.'));
+      setError(accountError(cause, 'Dompet gagal disimpan.'));
     } finally {
       setSaving(false);
     }
@@ -184,9 +184,9 @@ export function AccountsView() {
       await createAccountService(getSupabaseBrowserClient).archive(active.id, archiveTarget.id);
       setArchiveTarget(null);
       await loadAccounts(periodId ?? undefined);
-      setToast('Rekening diarsipkan');
+      setToast('Dompet diarsipkan');
     } catch (cause) {
-      setError(accountError(cause, 'Rekening gagal dihapus.'));
+      setError(accountError(cause, 'Dompet gagal dihapus.'));
     } finally {
       setSaving(false);
     }
@@ -204,10 +204,10 @@ export function AccountsView() {
         key: crypto.randomUUID(),
       });
       setReconcileTarget(null);
-      setToast('Saldo rekening direkonsiliasi');
+      setToast('Saldo dompet disesuaikan');
       await loadAccounts(periodId ?? undefined);
     } catch (cause) {
-      setError(accountError(cause, 'Rekonsiliasi rekening gagal.'));
+      setError(accountError(cause, 'Penyesuaian saldo dompet gagal.'));
     } finally {
       setReconciling(false);
     }
@@ -217,26 +217,26 @@ export function AccountsView() {
 
   return (
     <RequireAuth>
-      <AppShell title="Rekening" userLabel={displayName}>
+      <AppShell title="Dompet" userLabel={displayName}>
         <div className="mx-auto flex max-w-[800px] flex-col gap-5">
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">Daftar rekening</h2>
+                <h2 className="text-lg font-semibold">Daftar dompet</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {active?.name ?? 'Ruang keuangan'}
                 </p>
               </div>
               {canManage ? (
                 <Button type="button" onClick={openCreate}>
-                  <Plus className="h-4 w-4" aria-hidden="true" /> Tambah rekening
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Tambah dompet
                 </Button>
               ) : null}
             </div>
             {periods.length ? (
               <div className="mt-4 max-w-sm">
                 <Select
-                  label="Periode rekening"
+                  label="Periode dompet"
                   value={periodId ?? ''}
                   onValueChange={(value) => { setPeriodId(value); void loadAccounts(value); }}
                   options={[...periods]
@@ -247,7 +247,7 @@ export function AccountsView() {
                     }))}
                 />
                 {selectedPeriod && selectedPeriod.startDate > today ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Saldo rekening periode ini dimulai dari Rp0. Saldo awal dapat dicatat untuk periode ini.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">Saldo dompet periode ini dimulai dari Rp0. Saldo awal dapat dicatat untuk periode ini.</p>
                 ) : null}
                 {selectedPeriod && !periodEditable ? <p className="mt-2 text-xs text-muted-foreground">Periode lampau hanya dapat dilihat.</p> : null}
               </div>
@@ -255,13 +255,13 @@ export function AccountsView() {
             {!loading && active && !periodAvailable ? (
               <div className="mt-4">
                 <Alert title="Belum ada periode terbuka">
-                  Atur periode terlebih dahulu sebelum melihat atau mengelola rekening.{' '}
+                  Atur periode terlebih dahulu sebelum melihat atau mengelola dompet.{' '}
                   {active.role === 'owner' ? <Link className="font-semibold underline" href="/settings/workspace/">Atur periode</Link> : 'Hubungi owner untuk mengatur periode.'}
                 </Alert>
               </div>
             ) : null}
             {loading ? (
-              <div className="mt-4"><LoadingState label="Memuat rekening..." /></div>
+              <div className="mt-4"><LoadingState label="Memuat dompet..." /></div>
             ) : error ? (
               <div className="mt-4">
                 <p role="alert" className="text-sm text-destructive">{error}</p>
@@ -303,18 +303,18 @@ export function AccountsView() {
               </div>
             ) : periodAvailable ? (
               <p className="mt-4 rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
-                Belum ada rekening aktif.{canManage ? ' Tambahkan rekening untuk mulai mencatat.' : ' Minta owner menambahkan rekening.'}
+                Belum ada dompet aktif.{canManage ? ' Tambahkan dompet untuk mulai mencatat.' : ' Minta owner menambahkan dompet.'}
               </p>
             ) : null}
           </Card>
 
           {periodAvailable && archivedAccounts.length ? (
             <Card>
-              <h2 className="text-lg font-semibold">Rekening diarsipkan</h2>
+              <h2 className="text-lg font-semibold">Dompet diarsipkan</h2>
               <div className="mt-3 divide-y">
                 {archivedAccounts.map((account) => (
                   <div key={account.id} className="flex items-center justify-between gap-3 py-3 text-muted-foreground">
-                    <div><p className="font-medium">{account.name}</p><p className="text-sm">{account.type} · Diarsipkan</p></div>
+                    <div><p className="font-medium">{account.name}</p><p className="text-sm">{ACCOUNT_TYPES.find((item) => item.value === account.type)?.label ?? account.type} · Diarsipkan</p></div>
                     <span className="font-medium tabular-nums">{rupiah(account.balance)}</span>
                   </div>
                 ))}
@@ -323,34 +323,34 @@ export function AccountsView() {
           ) : null}
         </div>
 
-        <Dialog open={formOpen} onClose={closeForm} title={editId ? 'Edit rekening' : 'Tambah rekening'}>
+        <Dialog open={formOpen} onClose={closeForm} title={editId ? 'Edit dompet' : 'Tambah dompet'}>
           <div className="flex flex-col gap-4">
-            <Input label="Nama rekening" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Contoh: BCA utama" />
-            <Select label="Jenis rekening" value={type} onValueChange={setType} options={ACCOUNT_TYPES} />
+            <Input label="Nama dompet" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Contoh: BCA utama" />
+            <Select label="Jenis dompet" value={type} onValueChange={setType} options={ACCOUNT_TYPES} />
             <Input label="Label pemilik (opsional)" value={ownerLabel} maxLength={80} onChange={(event) => setOwnerLabel(event.target.value)} placeholder="Contoh: Dedi" />
             {!editId ? <Input label="Saldo awal" inputMode="numeric" value={rupiah(openingBalance)} onChange={(event) => setOpeningBalance(digits(event.target.value))} /> : null}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={closeForm}>Batal</Button>
               <Button type="button" disabled={!name.trim() || saving} onClick={() => void saveAccount()}>
-                {saving ? 'Menyimpan...' : 'Simpan rekening'}
+                {saving ? 'Menyimpan...' : 'Simpan dompet'}
               </Button>
             </div>
           </div>
         </Dialog>
 
-        <Dialog open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} title="Hapus rekening?">
+        <Dialog open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} title="Hapus dompet?">
           <p className="text-sm text-muted-foreground">
-            Rekening {archiveTarget?.name} akan diarsipkan. Histori transaksi tetap tersimpan, tetapi rekening tidak bisa dipakai untuk transaksi baru.
+            Dompet {archiveTarget?.name} akan diarsipkan. Histori transaksi tetap tersimpan, tetapi dompet tidak bisa dipakai untuk transaksi baru.
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setArchiveTarget(null)}>Batal</Button>
             <Button type="button" variant="destructive" disabled={saving} onClick={() => void archiveAccount()}>
-              {saving ? 'Mengarsipkan...' : 'Hapus rekening'}
+              {saving ? 'Mengarsipkan...' : 'Hapus dompet'}
             </Button>
           </div>
         </Dialog>
 
-        <Dialog open={Boolean(reconcileTarget)} onClose={() => setReconcileTarget(null)} title="Rekonsiliasi rekening">
+        <Dialog open={Boolean(reconcileTarget)} onClose={() => setReconcileTarget(null)} title="Atur saldo dompet">
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">Masukkan saldo yang terlihat saat ini. Selisih akan dicatat sebagai penyesuaian saldo.</p>
             <Input label="Saldo observasi" inputMode="numeric" value={rupiah(observedBalance)} onChange={(event) => setObservedBalance(signedDigits(event.target.value))} />

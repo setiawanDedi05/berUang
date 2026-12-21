@@ -287,7 +287,7 @@ export function WorkspaceSettingsView() {
 
       <Dialog open={periodFormOpen} onClose={() => { if (!periodSaving) setPeriodFormOpen(false); }} title="Buat periode">
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Setup rekening disalin dengan saldo baru Rp0. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
+          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Setup dompet disalin dengan saldo baru Rp0. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
           <DateRangePicker label="Rentang periode" startDate={periodStartDate} endDate={periodEndDate} onChange={({ startDate, endDate }) => { setPeriodStartDate(startDate); setPeriodEndDate(endDate); }} />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodSaving} onClick={() => setPeriodFormOpen(false)}>Batal</Button><Button type="button" disabled={!periodStartDate || !periodEndDate || periodSaving} onClick={() => void savePeriod()}>{periodSaving ? 'Menyimpan...' : 'Simpan periode'}</Button></div>
         </div>
@@ -298,7 +298,7 @@ export function WorkspaceSettingsView() {
       </Dialog>
 
       <Dialog open={periodDeleteTarget !== null} onClose={() => { if (!periodDeleteSaving) setPeriodDeleteTarget(null); }} title="Hapus periode mendatang?">
-        {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup rekening kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
+        {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup dompet kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
       </Dialog>
 
       <Dialog open={inviteDialogOpen} onClose={() => setInviteDialogOpen(false)} title="Tautan undangan">

@@ -7,6 +7,13 @@ import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { useWorkspace } from '@/features/workspace';
 import type { Account } from '@/features/account';
+
+const accountTypeLabel: Record<string, string> = {
+  cash: 'Tunai',
+  bank: 'Rekening bank',
+  e_wallet: 'E-wallet',
+  credit: 'Kartu kredit',
+};
 import type { Budget } from '@/features/budget';
 import { createPeriodService, type Period } from '@/features/period';
 import { createTransactionService, TransferDialog, type Transaction } from '@/features/transaction';
@@ -149,8 +156,8 @@ export function DashboardView() {
           {sortedBudgets.length ? <div className="mt-4 grid gap-4 sm:grid-cols-2">{sortedBudgets.map((budget) => { const base = Math.max(0, budget.allocated + budget.opening); const percent = base > 0 ? Math.max(0, Math.min(100, Math.round(budget.spent / base * 100))) : 0; return <Link key={budget.id} href={`/reports/?period=${currentPeriod.id}&budget=${budget.id}`} className="rounded-xl bg-muted/50 p-3 hover:bg-muted"><div className="flex justify-between gap-2"><span className="font-medium">{budget.name}</span><span className="text-sm tabular-nums">{budget.balance < 0 ? 'Defisit' : `${percent}%`}</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${budget.balance < 0 ? 'bg-destructive' : 'bg-foreground'}`} style={{ width: `${budget.balance < 0 ? 100 : percent}%` }} /></div><div className="mt-2 flex justify-between gap-2 text-xs text-muted-foreground"><span>{amountText(budget.spent)} dari {amountText(base)}</span><span>{budget.balance < 0 ? `Defisit ${amountText(budget.balance)}` : `Sisa ${amountText(budget.balance)}`}</span></div></Link>; })}</div> : <p className="mt-3 text-sm text-muted-foreground">Belum ada budget.{!active?.archivedAt ? <> <Link className="underline" href="/budget/">Buat budget</Link></> : ''}</p>}
         </Card>
         <Card>
-          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Rekening</h3><Link className="text-sm font-medium underline" href="/accounts/">Lihat semua</Link></div>
-          {accounts.length ? <div className="mt-3 divide-y">{[...accounts].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 3).map((account) => <Link key={account.id} href="/accounts/" className="flex items-center justify-between gap-3 py-3"><span><span className="block font-medium">{account.name}</span><span className="text-xs text-muted-foreground">{account.type}</span></span><span className="font-semibold tabular-nums">{amountText(account.balance)}</span></Link>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Belum ada rekening aktif.{!active?.archivedAt ? active?.role === 'owner' ? <> <Link className="underline" href="/accounts/">Tambah rekening</Link></> : ' Hubungi owner untuk menambahkan rekening.' : ''}</p>}
+          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Dompet</h3><Link className="text-sm font-medium underline" href="/accounts/">Lihat semua</Link></div>
+          {accounts.length ? <div className="mt-3 divide-y">{[...accounts].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 3).map((account) => <Link key={account.id} href="/accounts/" className="flex items-center justify-between gap-3 py-3"><span><span className="block font-medium">{account.name}</span><span className="text-xs text-muted-foreground">{accountTypeLabel[account.type] ?? account.type}</span></span><span className="font-semibold tabular-nums">{amountText(account.balance)}</span></Link>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Belum ada dompet aktif.{!active?.archivedAt ? active?.role === 'owner' ? <> <Link className="underline" href="/accounts/">Tambah dompet</Link></> : ' Hubungi owner untuk menambahkan dompet.' : ''}</p>}
         </Card>
         <Card>
           <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Transaksi terbaru</h3><Link className="text-sm font-medium underline" href={`/reports/?period=${currentPeriod.id}`}>Lihat semua</Link></div>
