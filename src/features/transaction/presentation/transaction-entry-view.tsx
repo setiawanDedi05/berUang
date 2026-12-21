@@ -166,13 +166,12 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const hasInvalidSplit = type === 'expense'
     ? splits.some((split) => !split.budgetId || !split.itemName.trim() || toBigInt(split.amount) <= 0)
     : false;
-  const canSubmit = Boolean(
+  const canSaveDraft = Boolean(
     active &&
       periodAvailable &&
       accountId &&
       amountTotal > 0n &&
       !saving &&
-      online &&
       Boolean(transactionKey) &&
       loadedDraftKey === draftStorageKey &&
       !hasInvalidSplit && (type === 'income' || total === amountTotal),
@@ -302,12 +301,26 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   }, [error, success]);
 
   async function submit() {
-    if (!active || !userId || !online) {
-      setError(online ? 'Pastikan rekening dan nominal sudah lengkap.' : 'Draf tersimpan di perangkat. Transaksi akan dikirim setelah koneksi pulih dan Anda menekan kirim.');
+    if (!active || !userId || !draftStorageKey) {
+      setError('Workspace atau sesi pengguna belum siap.');
       return;
     }
-    if (!pendingDraft && !canSubmit) {
+    if (!pendingDraft && !canSaveDraft) {
       setError('Pastikan rekening dan nominal sudah lengkap.');
+      return;
+    }
+    if (!online) {
+      if (pendingDraft) {
+        setError('Hasil kirim sebelumnya belum pasti. Sambungkan internet untuk mencoba ulang dengan kunci yang sama.');
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(draftStorageKey, JSON.stringify({ version: 1, key: transactionKey, payload: draftPayload, pending: false } satisfies TransactionDraft));
+        setError(null);
+        setSuccess(true);
+      } catch {
+        setError('Draf tidak dapat disimpan di perangkat. Ruang penyimpanan browser mungkin penuh.');
+      }
       return;
     }
     const payload = pendingDraft?.payload ?? draftPayload;
@@ -527,8 +540,8 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Contoh: makan siang bersama"
               />
-              <Button disabled={!canSubmit} onClick={() => void submit()}>
-                {saving ? 'Menyimpan...' : online ? 'Simpan transaksi' : 'Draf tersimpan di perangkat'}
+              <Button disabled={pendingDraft ? !online || saving : !canSaveDraft} onClick={() => void submit()}>
+                {saving ? 'Menyimpan...' : online ? 'Simpan transaksi' : 'Simpan draf offline'}
               </Button>
               </>}
             </div>
@@ -538,7 +551,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
             <Toast message={error} />
           ) : null}
           {success ? (
-            <Toast message="Berhasil disimpan" tone="success" />
+            <Toast message={online ? 'Transaksi berhasil disimpan' : 'Draf tersimpan di perangkat; saldo belum berubah'} tone="success" />
           ) : null}
 
         </div>

@@ -80,6 +80,7 @@ export function TransferDialog({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [pendingDraft, setPendingDraft] = useState<TransferDraft | null>(null);
   const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export function TransferDialog({
   const userId = session?.user.id ?? null;
   const storageKey = userId ? offlineSessionKey(userId, workspaceId, 'transaction-draft:transfer') : null;
   const dirty = Boolean(sourceAccountId || destinationAccountId || BigInt(amount || '0') > 0n || note.trim());
-  const canSubmit = Boolean(open && loadedDraftKey === storageKey && sourceAccountId && destinationAccountId && sourceAccountId !== destinationAccountId && BigInt(amount || '0') > 0n && online && !saving);
+  const canSaveDraft = Boolean(open && loadedDraftKey === storageKey && sourceAccountId && destinationAccountId && sourceAccountId !== destinationAccountId && BigInt(amount || '0') > 0n && !saving);
 
   useEffect(() => {
     if (!open || !storageKey) { setLoadedDraftKey(null); return; }
@@ -100,6 +101,7 @@ export function TransferDialog({
     setIdempotencyKey(saved?.key ?? crypto.randomUUID());
     setPendingDraft(saved?.pending ? saved : null);
     setErrorToast(null);
+    setSuccessToast(null);
     setLoadedDraftKey(storageKey);
   }, [open, storageKey]);
 
@@ -125,12 +127,27 @@ export function TransferDialog({
   }, [amount, date, destinationAccountId, dirty, idempotencyKey, loadedDraftKey, note, open, pendingDraft, sourceAccountId, storageKey]);
 
   async function submit() {
-    if (!online || !userId || !storageKey) {
-      setErrorToast('Draf tersimpan di perangkat. Transfer dapat dikirim setelah koneksi pulih.');
+    if (!userId || !storageKey) {
+      setErrorToast('Workspace atau sesi pengguna belum siap.');
       return;
     }
-    if (!pendingDraft && !canSubmit) {
+    if (!pendingDraft && !canSaveDraft) {
       setErrorToast('Pilih rekening sumber, tujuan, dan nominal transfer yang valid.');
+      return;
+    }
+    if (!online) {
+      if (pendingDraft) {
+        setErrorToast('Hasil kirim sebelumnya belum pasti. Sambungkan internet untuk mencoba ulang dengan kunci yang sama.');
+        return;
+      }
+      const draft: TransferDraft = { version: 1, key: idempotencyKey, payload: { sourceAccountId, destinationAccountId, amount, date, note }, pending: false };
+      try {
+        window.sessionStorage.setItem(storageKey, JSON.stringify(draft));
+        setErrorToast(null);
+        setSuccessToast('Draf transfer tersimpan; saldo belum berubah');
+      } catch {
+        setErrorToast('Draf transfer tidak dapat disimpan di perangkat. Ruang penyimpanan browser mungkin penuh.');
+      }
       return;
     }
     const payload = pendingDraft?.payload ?? { sourceAccountId, destinationAccountId, amount, date, note };
@@ -166,10 +183,13 @@ export function TransferDialog({
   }
 
   useEffect(() => {
-    if (!errorToast) return;
-    const timeout = window.setTimeout(() => setErrorToast(null), 3500);
+    if (!errorToast && !successToast) return;
+    const timeout = window.setTimeout(() => {
+      setErrorToast(null);
+      setSuccessToast(null);
+    }, 3500);
     return () => window.clearTimeout(timeout);
-  }, [errorToast]);
+  }, [errorToast, successToast]);
 
   return (
     <>
@@ -194,11 +214,12 @@ export function TransferDialog({
             <Input label="Nominal transfer" inputMode="numeric" value={formatAmount(amount)} onChange={(event) => setAmount(cleanAmount(event.target.value))} />
             <DatePicker label="Tanggal transfer" value={date} onChange={setDate} />
             <Input label="Catatan (opsional)" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Contoh: pindah dana ke tabungan" />
-            <Button disabled={!canSubmit} onClick={() => void submit()}>{saving ? 'Menyimpan...' : online ? 'Simpan transfer' : 'Draf tersimpan di perangkat'}</Button>
+            <Button disabled={!canSaveDraft} onClick={() => void submit()}>{saving ? 'Menyimpan...' : online ? 'Simpan transfer' : 'Simpan draf offline'}</Button>
           </div>
         )}
       </Dialog>
       {errorToast ? <Toast message={errorToast} /> : null}
+      {successToast ? <Toast message={successToast} tone="success" /> : null}
     </>
   );
 }
