@@ -23,7 +23,7 @@ interface AppLockContextValue {
 const AppLockContext = createContext<AppLockContextValue | null>(null);
 const STORAGE_PREFIX = 'beruang:app-lock:';
 const ITERATIONS = 210_000;
-const BACKGROUND_LOCK_DELAY_MS = 60_000;
+const BACKGROUND_LOCK_DELAY_MS = 5 * 60_000;
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
