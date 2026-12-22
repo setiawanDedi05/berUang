@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AppShell, Card, LoadingState, Select } from '@/shared';
+import { AppShell, Card, formatDisplayDateRange, LoadingState, Select } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { BudgetSection } from '@/features/budget';
@@ -63,7 +63,7 @@ export default function BudgetPage() {
     .sort((left, right) => right.startDate.localeCompare(left.startDate))
     .map((period) => ({
       value: period.id,
-      label: `${period.startDate} – ${period.endDate}${period.status === 'closed' ? ' · Selesai' : ''}`,
+      label: `${formatDisplayDateRange(period.startDate, period.endDate)}${period.status === 'closed' ? ' · Selesai' : ''}`,
     }));
 
   return (
