@@ -1,4 +1,4 @@
-const CACHE_NAME = 'beruang-app-shell-v1';
+const CACHE_NAME = 'beruang-app-shell-v2';
 const STATIC_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -23,6 +23,29 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(self.registration.showNotification('Aktivitas baru', {
+    body: 'Ada aktivitas baru di berUang. Buka aplikasi untuk melihatnya.',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { url: '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const appClient = clients.find((client) => new URL(client.url).origin === self.location.origin);
+    if (appClient) {
+      await appClient.focus();
+      appClient.navigate('/');
+      return;
+    }
+    await self.clients.openWindow('/');
+  })());
 });
 
 self.addEventListener('fetch', (event) => {

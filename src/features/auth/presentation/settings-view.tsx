@@ -3,11 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LogOut, Moon, Monitor, Sun, UserCheck } from 'lucide-react';
+import { getSupabaseBrowserClient } from '@/core';
 import { Card, Alert, AppShell, Button, Dialog, useTheme, type ThemePreference } from '@/shared';
 import { useAuth } from './auth-context';
 import { RequireAuth } from './auth-guard';
 import { useWorkspace } from '@/features/workspace';
-import { AppLockControls, PwaControls } from '@/features/pwa';
+import { AppLockControls, createPushService, PwaControls, PushNotificationControls } from '@/features/pwa';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'Sistem', icon: Monitor },
@@ -24,6 +25,7 @@ export function SettingsView() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [hasDrafts, setHasDrafts] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const displayName = profile?.displayName ?? session?.user.email ?? 'Pengguna';
 
@@ -34,10 +36,19 @@ export function SettingsView() {
 
   const confirmLogout = async () => {
     setSigningOut(true);
+    setLogoutError(null);
     try {
+      const registration = await navigator.serviceWorker?.getRegistration('/');
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        await createPushService(getSupabaseBrowserClient).revoke(subscription.endpoint);
+        await subscription.unsubscribe();
+      }
       await signOut();
       setLogoutOpen(false);
       router.replace('/login/');
+    } catch {
+      setLogoutError('Langganan push belum berhasil dicabut. Sambungkan internet dan coba keluar lagi.');
     } finally {
       setSigningOut(false);
     }
@@ -129,6 +140,7 @@ export function SettingsView() {
           </Card>
 
           <PwaControls />
+          <PushNotificationControls workspaceId={active?.id ?? null} workspaceType={active?.type ?? null} />
           <AppLockControls />
 
           {/* Logout section */}
@@ -166,6 +178,7 @@ export function SettingsView() {
                 tersebut dari perangkat ini.
               </Alert>
             ) : null}
+            {logoutError ? <p className="text-sm text-destructive" role="alert">{logoutError}</p> : null}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
