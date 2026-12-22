@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import type { PendingWorkspaceInvite, Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
 import { clearEncryptedOfflineWorkspace, clearOfflineWorkspace, listEncryptedOfflineRecords, putEncryptedOfflineRecord } from '@/core';
@@ -169,12 +170,24 @@ function PendingInviteNotice() {
   const { pendingInvites, acceptInvite } = useWorkspace();
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (!pendingInvites.length) return null;
+  const [dismissedInviteIds, setDismissedInviteIds] = useState<string[]>([]);
+  const visibleInvites = pendingInvites.filter((invite) => !dismissedInviteIds.includes(invite.id));
+  if (!visibleInvites.length) return null;
   return (
     <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[560px] rounded-xl border bg-background p-4 shadow-lg" aria-label="Undangan workspace">
-      <h2 className="font-semibold">Undangan workspace menunggu Anda</h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-semibold">Undangan workspace menunggu Anda</h2>
+        <button
+          type="button"
+          className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-label="Tutup pemberitahuan undangan"
+          onClick={() => setDismissedInviteIds((current) => [...new Set([...current, ...visibleInvites.map((invite) => invite.id)])])}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
       <p className="mt-1 text-sm text-muted-foreground">Login dengan alamat email yang menerima undangan untuk bergabung.</p>
-      {pendingInvites.map((invite) => (
+      {visibleInvites.map((invite) => (
         <div key={invite.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <span className="font-medium">{invite.workspaceName}</span>
           <button
