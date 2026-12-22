@@ -3,6 +3,7 @@ import type { WorkspaceRepository } from '../domain/ports';
 
 export interface WorkspaceService {
   list(): Promise<Workspace[]>;
+  createPrimaryWorkspace(name: string): Promise<void>;
   renameWorkspace(workspaceId: string, name: string): Promise<void>;
   createInvite(workspaceId: string, email: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
   revokeInvite(inviteId: string): Promise<void>;
@@ -18,6 +19,7 @@ export interface WorkspaceService {
 export function createWorkspaceService(repository: WorkspaceRepository): WorkspaceService {
   return {
     list: () => repository.list(),
+    createPrimaryWorkspace: (name) => repository.createPrimaryWorkspace(name),
     renameWorkspace: (workspaceId, name) => repository.renameWorkspace(workspaceId, name),
     createInvite: (workspaceId, email, replaceInviteId) => repository.createInvite(workspaceId, email, replaceInviteId),
     revokeInvite: (inviteId) => repository.revokeInvite(inviteId),

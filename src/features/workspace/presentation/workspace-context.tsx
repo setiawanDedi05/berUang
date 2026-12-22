@@ -1,10 +1,12 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
+import { Button } from '@/shared';
 import type { PendingWorkspaceInvite, Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
 import { clearEncryptedOfflineWorkspace, clearOfflineWorkspace, listEncryptedOfflineRecords, putEncryptedOfflineRecord } from '@/core';
+import { PrimaryWorkspaceSetup } from './primary-workspace-setup';
 
 interface WorkspaceContextValue {
   workspaces: Workspace[];
@@ -13,6 +15,7 @@ interface WorkspaceContextValue {
   error: string | null;
   reload: () => Promise<void>;
   select: (id: string) => Promise<void>;
+  createPrimaryWorkspace: (name: string) => Promise<void>;
   members: WorkspaceMember[];
   membersLoading: boolean;
   renameWorkspace: (name: string) => Promise<void>;
@@ -41,6 +44,7 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -147,6 +151,17 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
       setMembersLoading(true);
       try { setMembers(await service.listMembers(id)); } catch { setMembers([]); } finally { setMembersLoading(false); }
     },
+    async createPrimaryWorkspace(name) {
+      const normalizedName = name.trim();
+      if (!normalizedName || normalizedName.length > 120) throw new Error('Nama workspace harus 1–120 karakter.');
+      setCreatingWorkspace(true);
+      try {
+        await service.createPrimaryWorkspace(normalizedName);
+        await reload();
+      } finally {
+        setCreatingWorkspace(false);
+      }
+    },
     async createInvite(email) {
       if (!active) throw new Error('Pilih workspace dahulu.');
       await service.createInvite(active.id, email);
@@ -163,7 +178,29 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
     });
   }, [activeId, error, loading, members, membersLoading, pendingInvites, reload, service, workspaces]);
 
-  return <WorkspaceContext.Provider value={value}>{children}<PendingInviteNotice /></WorkspaceContext.Provider>;
+  const needsPrimaryWorkspace = enabled && !error && workspaces.length === 0 && pendingInvites.length === 0 && (creatingWorkspace || !loading);
+  const preparingFirstWorkspace = enabled && loading && workspaces.length === 0 && pendingInvites.length === 0 && !creatingWorkspace;
+  const failedToLoadFirstWorkspace = enabled && !loading && Boolean(error) && workspaces.length === 0 && pendingInvites.length === 0;
+  return (
+    <WorkspaceContext.Provider value={value}>
+      {needsPrimaryWorkspace ? <PrimaryWorkspaceSetup onCreate={value.createPrimaryWorkspace} /> : preparingFirstWorkspace ? (
+        <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-8">
+          <p role="status" aria-live="polite" className="text-sm text-[var(--sub)]">Memeriksa workspace…</p>
+        </main>
+      ) : failedToLoadFirstWorkspace ? (
+        <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-8">
+          <div className="flex max-w-[420px] flex-col items-center gap-3 text-center">
+            <p role="alert" className="text-sm text-[var(--sub)]">Workspace belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>
+            <Button type="button" variant="secondary" onClick={() => void reload()}>
+              <RefreshCw aria-hidden="true" />
+              Coba lagi
+            </Button>
+          </div>
+        </main>
+      ) : children}
+      {!needsPrimaryWorkspace && !preparingFirstWorkspace && !failedToLoadFirstWorkspace ? <PendingInviteNotice /> : null}
+    </WorkspaceContext.Provider>
+  );
 }
 
 function PendingInviteNotice() {

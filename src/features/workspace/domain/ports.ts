@@ -2,6 +2,7 @@ import type { PendingWorkspaceInvite, Workspace, WorkspaceInvite, WorkspaceMembe
 
 export interface WorkspaceRepository {
   list(): Promise<Workspace[]>;
+  createPrimaryWorkspace(name: string): Promise<void>;
   renameWorkspace(workspaceId: string, name: string): Promise<void>;
   createInvite(workspaceId: string, email: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
   revokeInvite(inviteId: string): Promise<void>;

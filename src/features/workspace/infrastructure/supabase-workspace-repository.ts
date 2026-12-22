@@ -24,15 +24,19 @@ export function createSupabaseWorkspaceRepository(
       if (!client) return [];
       const { data: authData, error: authError } = await client.auth.getUser();
       if (authError || !authData.user) return [];
-      const { error: provisionError } = await client.rpc('ensure_primary_workspace', {
-        p_request: {},
-      });
-      if (provisionError) throw provisionError;
       const { data, error } = await client.from('v_my_workspaces').select(
         'workspace_id, name, type, my_role, timezone, period_rule, workspace_version, archived_at, created_at'
       ).order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []).map((row) => mapWorkspace(row as Record<string, unknown>));
+    },
+    async createPrimaryWorkspace(name) {
+      const client = getClient();
+      if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+      const { error } = await client.rpc('ensure_primary_workspace', {
+        p_request: { name },
+      });
+      if (error) throw error;
     },
     async renameWorkspace(workspaceId, name) {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
