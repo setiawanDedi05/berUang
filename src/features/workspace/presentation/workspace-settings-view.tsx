@@ -118,9 +118,12 @@ export function WorkspaceSettingsView() {
     setInviteSaving(true);
     try {
       await createInvite(email);
+      const subject = 'Undangan bergabung ke workspace berUang';
+      const body = `Kamu diundang untuk bergabung ke workspace berUang${active?.name ? ` “${active.name}”` : ''}.\n\nBuka ${window.location.origin}, lalu masuk dengan Google menggunakan alamat email ini. Undangan akan muncul setelah kamu masuk.\n\nUndangan berlaku selama 24 jam.`;
       setInviteDialogOpen(false);
       setInviteEmail('');
-      setSuccess('Undangan berhasil dibuat dan aktif selama 24 jam.');
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      setSuccess('Undangan dibuat. Kirim draf email yang terbuka agar teman mendapat pemberitahuan.');
       setError(null);
     } catch (cause) {
       setError(humanize(cause, 'Undangan email gagal dibuat.'));
