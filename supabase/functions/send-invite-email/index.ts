@@ -17,6 +17,17 @@ function jsonResponse(body: Record<string, string>, status = 200): Response {
   return Response.json(body, { status, headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
 }
 
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character]);
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -72,12 +83,34 @@ Deno.serve(async (request) => {
     timeZone: 'Asia/Jakarta',
   }).format(new Date(invite.expires_at));
   const loginUrl = `${appUrl}/login`;
+  const logoUrl = `${appUrl}/brand/logo-light.png`;
+  const safeWorkspaceName = escapeHtml(invite.workspace_name);
+  const safeLoginUrl = escapeHtml(loginUrl);
+  const safeLogoUrl = escapeHtml(logoUrl);
+  const safeExpiry = escapeHtml(expiry);
 
   try {
     await transporter.sendMail({
       from: smtpFrom,
       to: invite.invited_email,
       subject: 'Undangan bergabung ke workspace berUang',
+      html: `
+        <div style="margin:0;background:#f5f5f5;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#171717">
+          <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5e5e5;border-radius:16px;padding:32px">
+            <div style="text-align:center;margin-bottom:24px">
+              <img src="${safeLogoUrl}" alt="berUang" width="64" height="64" style="display:block;width:64px;height:64px;margin:0 auto 12px;object-fit:contain" />
+              <div style="font-size:22px;font-weight:700;letter-spacing:-0.4px">berUang</div>
+            </div>
+            <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px">Kamu diundang bergabung</h1>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 12px">Kamu diundang ke workspace <strong>“${safeWorkspaceName}”</strong>.</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 24px">Masuk menggunakan Google dengan alamat email ini, lalu konfirmasi undangan di berUang.</p>
+            <p style="margin:0 0 24px;text-align:center">
+              <a href="${safeLoginUrl}" style="display:inline-block;border-radius:10px;background:#171717;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 20px">Buka berUang</a>
+            </p>
+            <p style="font-size:13px;line-height:1.5;color:#666666;margin:0">Undangan berlaku sampai ${safeExpiry} WIB.</p>
+          </div>
+        </div>
+      `,
       text: [
         `Kamu diundang untuk bergabung ke workspace berUang “${invite.workspace_name}”.`,
         '',

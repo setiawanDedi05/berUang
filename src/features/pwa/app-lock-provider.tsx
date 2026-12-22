@@ -185,10 +185,10 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
       </div>
       {userId && (!ready || value.locked) ? (
         <div className="fixed inset-0 z-[100] grid place-items-center bg-[var(--bg)] px-4" role="dialog" aria-modal="true" aria-labelledby="app-lock-title">
-          <form className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-xl" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('pin'); if (field instanceof HTMLInputElement) void unlock(field.value).then((ok) => { if (ok) field.value = ''; }); }}>
+          <form autoComplete="off" className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-xl" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('app-pin'); if (field instanceof HTMLInputElement) void unlock(field.value).then((ok) => { if (ok) field.value = ''; }); }}>
             <h1 id="app-lock-title" className="text-xl font-semibold">{ready ? 'Aplikasi terkunci' : 'Memeriksa kunci aplikasi...'}</h1>
             {lockError ? <p className="mt-2 text-sm text-destructive" role="alert">{lockError}</p> : ready ? <p className="mt-2 text-sm text-muted-foreground">Masukkan PIN lokal 6 angka untuk membuka berUang. PIN ini tidak menggantikan login.</p> : null}
-            {ready && !lockError ? <div className="mt-4 flex flex-col gap-4"><Input label="PIN aplikasi" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="current-password" required autoFocus /><Button type="submit">Buka aplikasi</Button></div> : null}
+            {ready && !lockError ? <div className="mt-4 flex flex-col gap-4"><Input label="PIN aplikasi" name="app-pin" type="text" className="pin-input" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="off" spellCheck={false} required autoFocus /><Button type="submit">Buka aplikasi</Button></div> : null}
             {ready ? <Button className="mt-3 w-full" type="button" variant="ghost" onClick={() => void onReset().catch(() => setLockError('Keluar gagal. Periksa koneksi lalu coba lagi.'))}>Keluar dan reset PIN perangkat ini</Button> : null}
           </form>
         </div>

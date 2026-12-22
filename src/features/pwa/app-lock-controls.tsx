@@ -53,8 +53,8 @@ export function AppLockControls() {
       <Dialog open={open} onClose={() => { if (!saving) setOpen(false); }} title="Aktifkan kunci aplikasi">
         <p className="text-sm text-muted-foreground">Buat PIN 6 angka. PIN hanya dipakai di perangkat untuk membuka kunci draf offline terenkripsi dan tidak dikirim ke server.</p>
         <div className="mt-4 flex flex-col gap-3">
-          <Input label="PIN baru" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={pin} onChange={(event) => setPin(event.target.value.replace(/[^0-9]/g, ''))} />
-          <Input label="Ulangi PIN" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value.replace(/[^0-9]/g, ''))} />
+          <Input label="PIN baru" type="text" className="pin-input" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="off" spellCheck={false} value={pin} onChange={(event) => setPin(event.target.value.replace(/[^0-9]/g, ''))} />
+          <Input label="Ulangi PIN" type="text" className="pin-input" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="off" spellCheck={false} value={confirmation} onChange={(event) => setConfirmation(event.target.value.replace(/[^0-9]/g, ''))} />
           {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
           <div className="mt-2 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={saving} onClick={() => setOpen(false)}>Batal</Button><Button type="button" disabled={saving || pin.length !== 6 || confirmation.length !== 6} onClick={() => void savePin()}>{saving ? 'Menyimpan...' : 'Aktifkan PIN'}</Button></div>
         </div>
