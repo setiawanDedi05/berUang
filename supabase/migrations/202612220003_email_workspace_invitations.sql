@@ -97,9 +97,9 @@ BEGIN
   IF EXISTS (SELECT 1 FROM invitations i WHERE i.id=v_invite AND (i.used_at IS NOT NULL OR i.revoked_at IS NOT NULL OR i.expires_at <= now())) THEN
     RAISE EXCEPTION 'INVITE_UNAVAILABLE';
   END IF;
-  INSERT INTO memberships(workspace_id,user_id,role) VALUES(v_workspace,auth.uid(),'member')
-    ON CONFLICT (workspace_id,user_id) DO UPDATE SET status='active';
-  UPDATE invitations SET used_at=now(), used_by=auth.uid() WHERE id=v_invite;
+  INSERT INTO public.memberships(workspace_id,user_id,role) VALUES(v_workspace,auth.uid(),'member')
+    ON CONFLICT ON CONSTRAINT memberships_pkey DO UPDATE SET status='active';
+  UPDATE public.invitations AS i SET used_at=now(), used_by=auth.uid() WHERE i.id=v_invite;
   RETURN QUERY SELECT v_workspace, v_version, 'member'::text;
 END; $$;
 
