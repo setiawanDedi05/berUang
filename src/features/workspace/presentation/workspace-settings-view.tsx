@@ -212,109 +212,109 @@ export function WorkspaceSettingsView() {
   return (
     <RequireAuth>
       <AppShell title="Pengaturan workspace" userLabel={displayName}>
-      <div className="mx-auto flex max-w-[800px] flex-col gap-5">
-        <Card>
-          <h2 className="text-lg font-semibold">Ruang aktif</h2>
-          {active ? (
-            <>
-              <p className="mt-1 text-sm text-muted-foreground">{active.role}{active.archivedAt ? ' · Diarsipkan' : ''}</p>
-              {canManage ? (
-                <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); void saveWorkspaceName(); }}>
-                  <Input label="Nama workspace" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} maxLength={120} required />
-                  <Button type="submit" disabled={workspaceSaving || !workspaceName.trim() || workspaceName.trim() === active.name}>{workspaceSaving ? 'Menyimpan...' : 'Simpan nama'}</Button>
-                </form>
-              ) : <p className="mt-1 font-medium">{active.name}</p>}
-            </>
-          ) : <p className="mt-1 font-medium">Memuat workspace...</p>}
-        </Card>
+        <div className="mx-auto flex max-w-[800px] flex-col gap-5">
+          <Card>
+            <h2 className="text-lg font-semibold">Ruang aktif</h2>
+            {active ? (
+              <>
+                <p className="mt-1 text-sm text-muted-foreground">{active.role}{active.archivedAt ? ' · Diarsipkan' : ''}</p>
+                {canManage ? (
+                  <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); void saveWorkspaceName(); }}>
+                    <Input label="Nama workspace" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} maxLength={120} required />
+                    <Button type="submit" disabled={workspaceSaving || !workspaceName.trim() || workspaceName.trim() === active.name}>{workspaceSaving ? 'Menyimpan...' : 'Simpan nama'}</Button>
+                  </form>
+                ) : <p className="mt-1 font-medium">{active.name}</p>}
+              </>
+            ) : <p className="mt-1 font-medium">Memuat workspace...</p>}
+          </Card>
 
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Periode</h2></div>
-            {canManage ? <Button type="button" size="sm" onClick={() => setPeriodFormOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Buat periode</Button> : null}
-          </div>
-          {activePeriod ? <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">Periode aktif: <strong>{formatDisplayDateRange(activePeriod.startDate, activePeriod.endDate)}</strong></p> : null}
-          {periodsLoading ? <div className="mt-3"><LoadingState label="Memuat periode..." /></div> : periods.length ? (
-            <div className="mt-3 divide-y">
-              {visiblePeriods.map((period) => {
-                const status = period.startDate > today ? 'Akan datang' : period.endDate < today ? 'Selesai' : 'Berjalan';
-                return <div key={period.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"><div className="min-w-0"><p className="font-medium">{formatDisplayDateRange(period.startDate, period.endDate)}</p><p className="text-xs text-muted-foreground">{status}{period.startDate > today ? ' · Belum dimulai' : ' · Hanya lihat'}</p></div><div className="flex shrink-0 items-center justify-end gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setPeriodDetail(period)}>Lihat detail</Button>{canManage && period.status === 'open' && period.startDate > today ? <Button type="button" size="icon" variant="ghost" aria-label={`Hapus periode ${formatDisplayDateRange(period.startDate, period.endDate)}`} onClick={() => setPeriodDeleteTarget(period)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button> : null}</div></div>;
-              })}
-            </div>
-          ) : !periodsLoading ? <p className="mt-3 text-sm text-muted-foreground">Belum ada periode yang diatur.</p> : null}
-          {!periodsLoading && periodPageCount > 1 ? (
-            <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
-              <Button type="button" size="icon" variant="secondary" aria-label="Halaman periode sebelumnya" disabled={periodPage === 1} onClick={() => setPeriodPage((page) => Math.max(1, page - 1))}>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </Button>
-              <span className="text-sm text-muted-foreground">Halaman {periodPage} dari {periodPageCount}</span>
-              <Button type="button" size="icon" variant="secondary" aria-label="Halaman periode berikutnya" disabled={periodPage === periodPageCount} onClick={() => setPeriodPage((page) => Math.min(periodPageCount, page + 1))}>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-          ) : null}
-          {!canManage && !active?.archivedAt && !activePeriod ? <p className="mt-2 text-sm text-muted-foreground">Hubungi owner untuk mengatur periode.</p> : null}
-        </Card>
-
-        {active?.type === 'shared' ? (
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2"><Users className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Anggota workspace</h2></div>
-              {canManage ? <Button type="button" size="sm" disabled={inviteSaving} onClick={() => setInviteDialogOpen(true)}>Undang via email</Button> : null}
+              <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Periode</h2></div>
+              {canManage ? <Button type="button" size="sm" onClick={() => setPeriodFormOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Buat periode</Button> : null}
             </div>
-            {membersLoading ? <div className="mt-3"><LoadingState label="Memuat anggota..." /></div> : (
+            {activePeriod ? <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">Periode aktif: <strong>{formatDisplayDateRange(activePeriod.startDate, activePeriod.endDate)}</strong></p> : null}
+            {periodsLoading ? <div className="mt-3"><LoadingState label="Memuat periode..." /></div> : periods.length ? (
               <div className="mt-3 divide-y">
-                {members.map((member) => <div key={member.userId} className="py-3"><p className="font-medium">{member.displayName}</p><p className="text-sm text-muted-foreground">{member.isPrimaryOwner ? 'Owner utama' : member.role === 'owner' ? 'Owner' : 'Anggota'}</p></div>)}
+                {visiblePeriods.map((period) => {
+                  const status = period.startDate > today ? 'Akan datang' : period.endDate < today ? 'Selesai' : 'Berjalan';
+                  return <div key={period.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"><div className="min-w-0"><p className="font-medium">{formatDisplayDateRange(period.startDate, period.endDate)}</p><p className="text-xs text-muted-foreground">{status}{period.startDate > today ? ' · Belum dimulai' : ' · Hanya lihat'}</p></div><div className="flex shrink-0 items-center justify-end gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setPeriodDetail(period)}>Lihat detail</Button>{canManage && period.status === 'open' && period.startDate > today ? <Button type="button" size="icon" variant="ghost" aria-label={`Hapus periode ${formatDisplayDateRange(period.startDate, period.endDate)}`} onClick={() => setPeriodDeleteTarget(period)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button> : null}</div></div>;
+                })}
               </div>
-            )}
+            ) : !periodsLoading ? <p className="mt-3 text-sm text-muted-foreground">Belum ada periode yang diatur.</p> : null}
+            {!periodsLoading && periodPageCount > 1 ? (
+              <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
+                <Button type="button" size="icon" variant="secondary" aria-label="Halaman periode sebelumnya" disabled={periodPage === 1} onClick={() => setPeriodPage((page) => Math.max(1, page - 1))}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <span className="text-sm text-muted-foreground">Halaman {periodPage} dari {periodPageCount}</span>
+                <Button type="button" size="icon" variant="secondary" aria-label="Halaman periode berikutnya" disabled={periodPage === periodPageCount} onClick={() => setPeriodPage((page) => Math.min(periodPageCount, page + 1))}>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            ) : null}
+            {!canManage && !active?.archivedAt && !activePeriod ? <p className="mt-2 text-sm text-muted-foreground">Hubungi owner untuk mengatur periode.</p> : null}
           </Card>
-        ) : null}
 
-        {active?.type === 'shared' && active.role === 'member' && !active.archivedAt ? (
-          <Card>
-            <h2 className="text-lg font-semibold">Keluar dari workspace</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Anda akan kehilangan akses ke anggota, transaksi, dan budget bersama.</p>
-            <Button type="button" className="mt-3" variant="destructive" onClick={() => setConfirmAction('leave')}><LogOut className="h-4 w-4" aria-hidden="true" />Keluar workspace</Button>
-          </Card>
-        ) : null}
-      </div>
+          {active?.type === 'shared' ? (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2"><Users className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Anggota workspace</h2></div>
+                {canManage ? <Button type="button" size="sm" disabled={inviteSaving} onClick={() => setInviteDialogOpen(true)}>Undang Member</Button> : null}
+              </div>
+              {membersLoading ? <div className="mt-3"><LoadingState label="Memuat anggota..." /></div> : (
+                <div className="mt-3 divide-y">
+                  {members.map((member) => <div key={member.userId} className="py-3"><p className="font-medium">{member.displayName}</p><p className="text-sm text-muted-foreground">{member.isPrimaryOwner ? 'Owner utama' : member.role === 'owner' ? 'Owner' : 'Anggota'}</p></div>)}
+                </div>
+              )}
+            </Card>
+          ) : null}
 
-      <Dialog open={periodFormOpen} onClose={() => { if (!periodSaving) setPeriodFormOpen(false); }} title="Buat periode">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Setup dompet disalin dengan saldo baru Rp0. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
-          <DateRangePicker label="Rentang periode" startDate={periodStartDate} endDate={periodEndDate} onChange={({ startDate, endDate }) => { setPeriodStartDate(startDate); setPeriodEndDate(endDate); }} />
-          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodSaving} onClick={() => setPeriodFormOpen(false)}>Batal</Button><Button type="button" disabled={!periodStartDate || !periodEndDate || periodSaving} onClick={() => void savePeriod()}>{periodSaving ? 'Menyimpan...' : 'Simpan periode'}</Button></div>
+          {active?.type === 'shared' && active.role === 'member' && !active.archivedAt ? (
+            <Card>
+              <h2 className="text-lg font-semibold">Keluar dari workspace</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Anda akan kehilangan akses ke anggota, transaksi, dan budget bersama.</p>
+              <Button type="button" className="mt-3" variant="destructive" onClick={() => setConfirmAction('leave')}><LogOut className="h-4 w-4" aria-hidden="true" />Keluar workspace</Button>
+            </Card>
+          ) : null}
         </div>
-      </Dialog>
 
-      <Dialog open={periodDetail !== null} onClose={() => setPeriodDetail(null)} title="Detail periode">
-        {periodDetail ? <div className="flex flex-col gap-3 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal mulai</span><span>{formatDisplayDate(periodDetail.startDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal selesai</span><span>{formatDisplayDate(periodDetail.endDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Versi</span><span>{periodDetail.version}</span></div><p className="pt-2 text-xs text-muted-foreground">Periode hanya dapat dilihat dan tidak dapat diedit.</p></div> : null}
-      </Dialog>
-
-      <Dialog open={periodDeleteTarget !== null} onClose={() => { if (!periodDeleteSaving) setPeriodDeleteTarget(null); }} title="Hapus periode mendatang?">
-        {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup dompet kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
-      </Dialog>
-
-      <Dialog open={inviteDialogOpen} onClose={() => { if (!inviteSaving) { setInviteDialogOpen(false); setInviteMailto(null); } }} title={inviteMailto ? 'Undangan siap dikirim' : 'Undang lewat email'}>
-        {inviteMailto ? (
+        <Dialog open={periodFormOpen} onClose={() => { if (!periodSaving) setPeriodFormOpen(false); }} title="Buat periode">
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">Undangan untuk {inviteEmail.trim().toLowerCase()} sudah aktif selama 24 jam. Kirim draf email agar penerima tahu untuk masuk dengan Google memakai alamat email tersebut.</p>
-            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => { setInviteDialogOpen(false); setInviteMailto(null); setInviteEmail(''); }}>Selesai</Button><Button type="button" onClick={() => { window.location.href = inviteMailto; }}>Buka aplikasi email</Button></div>
+            <p className="text-sm text-muted-foreground">Periode berikutnya bisa disiapkan sebelum periode aktif berakhir. Setup dompet disalin dengan saldo baru Rp0. Rentang periode yang sudah dibuat tidak dapat diedit dan tidak boleh bertabrakan.</p>
+            <DateRangePicker label="Rentang periode" startDate={periodStartDate} endDate={periodEndDate} onChange={({ startDate, endDate }) => { setPeriodStartDate(startDate); setPeriodEndDate(endDate); }} />
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodSaving} onClick={() => setPeriodFormOpen(false)}>Batal</Button><Button type="button" disabled={!periodStartDate || !periodEndDate || periodSaving} onClick={() => void savePeriod()}>{periodSaving ? 'Menyimpan...' : 'Simpan periode'}</Button></div>
           </div>
-        ) : <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Undangan akan terikat ke email ini. Penerima perlu masuk dengan Google memakai email yang sama, lalu menerima undangan di berUang.</p>
-          <Input label="Email penerima" type="email" autoComplete="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="nama@example.com" required />
-          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Menyiapkan...' : 'Buat email undangan'}</Button></div>
-        </div>}
-      </Dialog>
+        </Dialog>
 
-      <Dialog open={confirmAction !== null} onClose={() => { if (!actionSaving) setConfirmAction(null); }} title="Keluar workspace?">
-        <p className="text-sm text-muted-foreground">Anda akan kehilangan akses ke workspace ini.</p>
-        <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={actionSaving} onClick={() => setConfirmAction(null)}>Batal</Button><Button type="button" variant="destructive" disabled={actionSaving} onClick={() => void confirmWorkspaceAction()}>{actionSaving ? 'Memproses...' : 'Keluar'}</Button></div>
-      </Dialog>
+        <Dialog open={periodDetail !== null} onClose={() => setPeriodDetail(null)} title="Detail periode">
+          {periodDetail ? <div className="flex flex-col gap-3 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal mulai</span><span>{formatDisplayDate(periodDetail.startDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Tanggal selesai</span><span>{formatDisplayDate(periodDetail.endDate)}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Versi</span><span>{periodDetail.version}</span></div><p className="pt-2 text-xs text-muted-foreground">Periode hanya dapat dilihat dan tidak dapat diedit.</p></div> : null}
+        </Dialog>
 
-      {error ? <Toast message={error} tone="error" /> : null}
-      {success ? <Toast message={success} tone="success" /> : null}
+        <Dialog open={periodDeleteTarget !== null} onClose={() => { if (!periodDeleteSaving) setPeriodDeleteTarget(null); }} title="Hapus periode mendatang?">
+          {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup dompet kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
+        </Dialog>
+
+        <Dialog open={inviteDialogOpen} onClose={() => { if (!inviteSaving) { setInviteDialogOpen(false); setInviteMailto(null); } }} title={inviteMailto ? 'Undangan siap dikirim' : 'Undang lewat email'}>
+          {inviteMailto ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">Undangan untuk {inviteEmail.trim().toLowerCase()} sudah aktif selama 24 jam. Kirim draf email agar penerima tahu untuk masuk dengan Google memakai alamat email tersebut.</p>
+              <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => { setInviteDialogOpen(false); setInviteMailto(null); setInviteEmail(''); }}>Selesai</Button><Button type="button" onClick={() => { window.location.href = inviteMailto; }}>Buka aplikasi email</Button></div>
+            </div>
+          ) : <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">Undangan akan terikat ke email ini. Penerima perlu masuk dengan Google memakai email yang sama, lalu menerima undangan di berUang.</p>
+            <Input label="Email penerima" type="email" autoComplete="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="nama@example.com" required />
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Menyiapkan...' : 'Buat email undangan'}</Button></div>
+          </div>}
+        </Dialog>
+
+        <Dialog open={confirmAction !== null} onClose={() => { if (!actionSaving) setConfirmAction(null); }} title="Keluar workspace?">
+          <p className="text-sm text-muted-foreground">Anda akan kehilangan akses ke workspace ini.</p>
+          <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={actionSaving} onClick={() => setConfirmAction(null)}>Batal</Button><Button type="button" variant="destructive" disabled={actionSaving} onClick={() => void confirmWorkspaceAction()}>{actionSaving ? 'Memproses...' : 'Keluar'}</Button></div>
+        </Dialog>
+
+        {error ? <Toast message={error} tone="error" /> : null}
+        {success ? <Toast message={success} tone="success" /> : null}
       </AppShell>
     </RequireAuth>
   );

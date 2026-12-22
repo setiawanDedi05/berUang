@@ -43,11 +43,11 @@ BEGIN
   IF v_version IS NULL THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;
   IF EXISTS (SELECT 1 FROM auth.users u WHERE u.id=auth.uid() AND lower(u.email)=v_email) THEN RAISE EXCEPTION 'INVITE_SELF'; END IF;
   IF v_replace IS NOT NULL THEN
-    UPDATE invitations SET revoked_at=now()
-    WHERE id=v_replace AND workspace_id=v_workspace AND used_at IS NULL AND revoked_at IS NULL;
+    UPDATE invitations AS i SET revoked_at=now()
+    WHERE i.id=v_replace AND i.workspace_id=v_workspace AND i.used_at IS NULL AND i.revoked_at IS NULL;
   END IF;
-  UPDATE invitations SET revoked_at=now()
-  WHERE workspace_id=v_workspace AND lower(invited_email)=v_email AND used_at IS NULL AND revoked_at IS NULL;
+  UPDATE invitations AS i SET revoked_at=now()
+  WHERE i.workspace_id=v_workspace AND lower(i.invited_email)=v_email AND i.used_at IS NULL AND i.revoked_at IS NULL;
   INSERT INTO invitations(id, workspace_id, token_hash, invited_email, expires_at, created_by)
   VALUES (v_id, v_workspace, NULL, v_email, v_exp, auth.uid());
   RETURN QUERY SELECT v_id, v_exp, v_version, v_email;
