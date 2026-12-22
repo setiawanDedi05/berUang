@@ -12,6 +12,7 @@ import { ResetView } from './reset-view';
 import { SettingsView } from './settings-view';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
 import { getSupabaseBrowserClient } from '@/core';
+import { AppLockProvider, PwaProvider } from '@/features/pwa';
 
 const mockReplace = vi.fn();
 let mockSearchParams = new URLSearchParams();
@@ -66,11 +67,15 @@ function renderWithProviders(authService: AuthService, ui: React.ReactNode) {
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider authService={authService}>
-          <WorkspaceProvider service={createSupabaseWorkspaceService(getSupabaseBrowserClient)} enabled={false} userId={null} offlineEncryptionKey={null}>
-            {ui}
-          </WorkspaceProvider>
-        </AuthProvider>
+          <PwaProvider>
+            <AuthProvider authService={authService}>
+              <AppLockProvider userId={null} onReset={async () => {}}>
+                <WorkspaceProvider service={createSupabaseWorkspaceService(getSupabaseBrowserClient)} enabled={false} userId={null} offlineEncryptionKey={null}>
+                  {ui}
+                </WorkspaceProvider>
+              </AppLockProvider>
+            </AuthProvider>
+          </PwaProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
@@ -81,6 +86,7 @@ describe('BU-01 auth UI views', () => {
     mockReplace.mockReset();
     mockSearchParams = new URLSearchParams();
     mockPathname = '/login/';
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   });
 
   it('shows expired session banner and offers Google login without email credentials', async () => {

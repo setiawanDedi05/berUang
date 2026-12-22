@@ -5,6 +5,7 @@ import { AppShell, Card, LoadingState, Select } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { BudgetSection } from '@/features/budget';
+import { GuidedTour } from '@/features/onboarding';
 import { createPeriodService, type Period } from '@/features/period';
 import { useWorkspace } from '@/features/workspace';
 
@@ -97,7 +98,7 @@ export default function BudgetPage() {
             </Card>
           ) : null}
           {active && selectedPeriod ? (
-            <Card>
+            <Card data-tour="budget-period">
               <Select label="Periode budget" value={selectedPeriod.id} onValueChange={setPeriodId} options={periodOptions} />
               {today && selectedPeriod.startDate > today ? (
                 <p className="mt-2 text-xs text-muted-foreground">Alokasi disiapkan untuk periode mendatang dan belum mengubah saldo periode aktif.</p>
@@ -110,6 +111,13 @@ export default function BudgetPage() {
               periodId={selectedPeriod.id}
               archivedAt={active.archivedAt}
               readOnly={Boolean(today && (selectedPeriod.status === 'closed' || selectedPeriod.endDate < today))}
+            />
+          ) : null}
+          {session?.user.id ? (
+            <GuidedTour
+              page="budget"
+              userId={session.user.id}
+              ready={Boolean(active && selectedPeriod && !loading && !error)}
             />
           ) : null}
         </div>

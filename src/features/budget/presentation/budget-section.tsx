@@ -178,8 +178,8 @@ export function BudgetSection({
 
   return (
     <>
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <Card data-tour="budget-summary">
+        <div data-tour="budget-actions" className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[18px] font-semibold">Budget</h2>
             <p className="mt-1 text-sm text-muted-foreground">Alokasikan dana aktual ke setiap envelope.</p>

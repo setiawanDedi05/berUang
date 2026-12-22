@@ -9,6 +9,7 @@ import { useAuth } from './auth-context';
 import { RequireAuth } from './auth-guard';
 import { useWorkspace } from '@/features/workspace';
 import { AppLockControls, createPushService, PwaControls, PushNotificationControls } from '@/features/pwa';
+import { GuidedTour, type GuideTourKey } from '@/features/onboarding';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'Sistem', icon: Monitor },
@@ -20,7 +21,7 @@ export function SettingsView() {
   const router = useRouter();
   const { profile, session, signOut, hasUnsavedDrafts } = useAuth();
   const { preference, setPreference } = useTheme();
-  const { active, workspaces, select } = useWorkspace();
+  const { active, workspaces, select, loading: workspaceLoading } = useWorkspace();
 
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -59,7 +60,7 @@ export function SettingsView() {
       <AppShell title="Akun & pengaturan" userLabel={displayName}>
         <div className="mx-auto flex max-w-[800px] flex-col gap-6">
           {/* Profile card sourced from v_my_profile */}
-          <Card aria-labelledby="profile-heading">
+          <Card data-tour="account-profile" aria-labelledby="profile-heading">
             <div className="mb-4 flex items-center gap-2">
               <UserCheck className="h-5 w-5 text-[var(--ink)]" aria-hidden="true" />
               <h2 id="profile-heading" className="text-[18px] font-semibold text-[var(--ink)]">
@@ -86,7 +87,7 @@ export function SettingsView() {
           </Card>
 
           {workspaces.length > 0 ? (
-            <Card aria-labelledby="workspace-heading">
+            <Card data-tour="account-workspace" aria-labelledby="workspace-heading">
               <h2 id="workspace-heading" className="mb-3 text-[18px] font-semibold text-[var(--ink)]">
                 Ruang keuangan
               </h2>
@@ -114,15 +115,38 @@ export function SettingsView() {
               Panduan penggunaan
             </h2>
             <p className="mt-1 text-sm text-[var(--sub)]">
-              Lihat lagi pengenalan ringkasan, pencatatan transaksi, dan budget di Beranda.
+              Buka panduan singkat untuk halaman utama berUang kapan saja.
             </p>
-            <Button className="mt-3" variant="secondary" onClick={() => router.push('/?panduan=1')}>
-              Lihat panduan Beranda
-            </Button>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {([
+                ['home', 'Beranda', '/'],
+                ['budget', 'Budget', '/budget/'],
+                ['expense', 'Catat pengeluaran', '/transactions/'],
+                ['income', 'Catat pemasukan', '/income/'],
+                ['reports', 'Laporan', '/reports/'],
+                ['account', 'Akun', '/settings/'],
+              ] as const satisfies ReadonlyArray<readonly [GuideTourKey, string, string]>).map(([page, label, path]) => (
+                <Button
+                  key={page}
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    if (page === 'account') {
+                      window.dispatchEvent(new CustomEvent('beruang:open-page-guide', { detail: page }));
+                    } else {
+                      router.push(`${path}?panduan=${page}`);
+                    }
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
           </Card>
 
           {/* Appearance card */}
-          <Card aria-labelledby="appearance-heading">
+          <Card data-tour="account-theme" aria-labelledby="appearance-heading">
             <h2
               id="appearance-heading"
               className="mb-4 text-[18px] font-semibold text-[var(--ink)]"
@@ -154,6 +178,13 @@ export function SettingsView() {
           <PwaControls />
           <PushNotificationControls workspaceId={active?.id ?? null} workspaceType={active?.type ?? null} />
           <AppLockControls />
+          {session?.user.id ? (
+            <GuidedTour
+              page="account"
+              userId={session.user.id}
+              ready={!workspaceLoading && workspaces.length > 0}
+            />
+          ) : null}
 
           {/* Logout section */}
           <Card aria-labelledby="session-heading">

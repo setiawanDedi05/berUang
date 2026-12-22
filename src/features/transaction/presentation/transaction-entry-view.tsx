@@ -17,6 +17,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { getSupabaseBrowserClient, listEncryptedOfflineRecords, notifyOfflineDraftsChanged, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
+import { GuidedTour } from '@/features/onboarding';
 import { createAccountService, type Account } from '@/features/account';
 import { createBudgetService, type Budget } from '@/features/budget';
 import { createPeriodService } from '@/features/period';
@@ -550,29 +551,33 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                   </Link>
                 </Alert>
               ) : null}
-              <Select
-                label={type === 'expense' ? 'Dompet pembayaran' : 'Dompet penerima'}
-                value={accountId}
-                onValueChange={setAccountId}
-                placeholder="Pilih dompet"
-                options={activeAccounts.map((item) => ({ value: item.id, label: item.name }))}
-              />
+              <div data-tour="transaction-account">
+                <Select
+                  label={type === 'expense' ? 'Dompet pembayaran' : 'Dompet penerima'}
+                  value={accountId}
+                  onValueChange={setAccountId}
+                  placeholder="Pilih dompet"
+                  options={activeAccounts.map((item) => ({ value: item.id, label: item.name }))}
+                />
+              </div>
               {type === 'expense' ? (
                 <p className="-mt-3 text-xs text-muted-foreground">
                   Saldo dompet pembayaran berkurang sebesar total transaksi. Budget pada pembagian
                   di bawah juga berkurang sesuai nominal bagiannya.
                 </p>
               ) : null}
-              <Input
-                label="Nominal transaksi"
-                inputMode="numeric"
-                value={formatAmount(amount)}
-                onChange={(event) => setAmount(cleanAmount(event.target.value))}
-              />
+              <div data-tour="transaction-amount">
+                <Input
+                  label="Nominal transaksi"
+                  inputMode="numeric"
+                  value={formatAmount(amount)}
+                  onChange={(event) => setAmount(cleanAmount(event.target.value))}
+                />
+              </div>
               <DatePicker label="Tanggal transaksi" value={date} onChange={setDate} />
               {type === 'expense' ? (
                 <>
-                  <h3 className="text-sm font-semibold">Pembagian budget</h3>
+                  <h3 data-tour="transaction-budget" className="text-sm font-semibold">Pembagian budget</h3>
                   {splits.map((split, index) => (
                     <div key={index} className="rounded-xl border border-border/70 bg-muted/30 p-4">
                       <div className="mb-3 flex items-center justify-between gap-3">
@@ -661,7 +666,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Contoh: makan siang bersama"
               />
-              <Button disabled={pendingDraft ? !online || saving : !canSaveDraft} onClick={() => void submit()}>
+              <Button data-tour="transaction-save" disabled={pendingDraft ? !online || saving : !canSaveDraft} onClick={() => void submit()}>
                 {saving ? 'Menyimpan...' : online ? 'Simpan transaksi' : 'Simpan draf offline'}
               </Button>
               </>}
@@ -673,6 +678,13 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
           ) : null}
           {success ? (
             <Toast message={online ? 'Transaksi berhasil disimpan' : 'Draf terenkripsi tersimpan; saldo belum berubah'} tone="success" />
+          ) : null}
+          {session?.user.id ? (
+            <GuidedTour
+              page={type}
+              userId={session.user.id}
+              ready={Boolean(active && periodAvailable && activeAccounts.length && !dataLoading && !pendingDraft)}
+            />
           ) : null}
 
         </div>
