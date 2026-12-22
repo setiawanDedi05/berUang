@@ -28,8 +28,11 @@ describe('GuidedTour', () => {
     renderExpenseTour();
 
     expect(await screen.findByRole('heading', { name: 'Pilih dompet' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Langkah 1 dari 4' })).toHaveAttribute('aria-valuenow', '1');
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
     fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
     expect(screen.getByRole('heading', { name: 'Masukkan nominal' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Langkah 2 dari 4' })).toHaveAttribute('aria-valuenow', '2');
     fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
     expect(screen.getByRole('heading', { name: 'Bagi ke budget' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
@@ -37,6 +40,14 @@ describe('GuidedTour', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Selesai' }));
     expect(screen.queryByRole('dialog', { name: 'Panduan penggunaan berUang' })).not.toBeInTheDocument();
     expect(window.localStorage.getItem('beruang:guide-tour:user-a:expense')).toBe('seen');
+  });
+
+  it('uses smooth target scrolling when reduced motion is not requested', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    renderExpenseTour();
+
+    expect(await screen.findByRole('heading', { name: 'Pilih dompet' })).toBeInTheDocument();
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
   });
 
   it('reopens a completed page tour from the account settings link', async () => {

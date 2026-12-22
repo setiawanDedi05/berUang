@@ -184,6 +184,7 @@ export function GuidedTour({ page, userId, ready }: GuidedTourProps) {
           height={window.innerHeight}
           fill="rgba(0, 0, 0, 0.58)"
           mask={`url(#guide-mask-${page})`}
+          className="guide-tour-overlay-enter"
         />
         <rect
           x={targetPosition.left - 4}
@@ -194,13 +195,17 @@ export function GuidedTour({ page, userId, ready }: GuidedTourProps) {
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
+          pathLength="100"
+          className="guide-tour-highlight-draw"
         />
       </svg>
       <section
+        key={`${page}-${stepIndex}`}
         role="dialog"
         aria-label="Panduan penggunaan berUang"
         aria-live="polite"
-        className="fixed z-50 w-[min(340px,calc(100vw-32px))] rounded-2xl border bg-background p-4 text-foreground shadow-xl"
+        data-tour-step={stepIndex + 1}
+        className="guide-tour-card-enter fixed z-50 w-[min(340px,calc(100vw-32px))] rounded-2xl border bg-background p-4 text-foreground shadow-xl"
         style={{ top, left }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -209,6 +214,9 @@ export function GuidedTour({ page, userId, ready }: GuidedTourProps) {
             <p className="mt-1 text-sm text-muted-foreground">{step.description}</p>
           </div>
           <span className="shrink-0 text-xs text-muted-foreground">{stepIndex + 1} dari {steps.length}</span>
+        </div>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Langkah ${stepIndex + 1} dari ${steps.length}`} aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={stepIndex + 1}>
+          <div className="guide-tour-progress h-full rounded-full bg-primary" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
         </div>
         <div className="mt-4 flex items-center justify-between gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={closeTour}>Lewati</Button>
