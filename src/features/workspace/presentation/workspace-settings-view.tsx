@@ -53,7 +53,6 @@ export function WorkspaceSettingsView() {
   const [periodDeleteSaving, setPeriodDeleteSaving] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteMailto, setInviteMailto] = useState<string | null>(null);
   const [inviteSaving, setInviteSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'leave' | null>(null);
   const [actionSaving, setActionSaving] = useState(false);
@@ -119,10 +118,9 @@ export function WorkspaceSettingsView() {
     setInviteSaving(true);
     try {
       await createInvite(email);
-      const subject = 'Undangan bergabung ke workspace berUang';
-      const body = `Kamu diundang untuk bergabung ke workspace berUang${active?.name ? ` “${active.name}”` : ''}.\n\nBuka ${window.location.origin}, lalu masuk dengan Google menggunakan alamat email ini. Undangan akan muncul setelah kamu masuk.\n\nUndangan berlaku selama 24 jam.`;
-      setInviteMailto(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
-      setSuccess('Undangan dibuat. Buka draf email untuk mengirim pemberitahuan kepada penerima.');
+      setInviteDialogOpen(false);
+      setInviteEmail('');
+      setSuccess('Undangan berhasil dibuat dan aktif selama 24 jam.');
       setError(null);
     } catch (cause) {
       setError(humanize(cause, 'Undangan email gagal dibuat.'));
@@ -295,17 +293,12 @@ export function WorkspaceSettingsView() {
           {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup dompet kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
         </Dialog>
 
-        <Dialog open={inviteDialogOpen} onClose={() => { if (!inviteSaving) { setInviteDialogOpen(false); setInviteMailto(null); } }} title={inviteMailto ? 'Undangan siap dikirim' : 'Undang lewat email'}>
-          {inviteMailto ? (
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Undangan untuk {inviteEmail.trim().toLowerCase()} sudah aktif selama 24 jam. Kirim draf email agar penerima tahu untuk masuk dengan Google memakai alamat email tersebut.</p>
-              <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => { setInviteDialogOpen(false); setInviteMailto(null); setInviteEmail(''); }}>Selesai</Button><Button type="button" onClick={() => { window.location.href = inviteMailto; }}>Buka aplikasi email</Button></div>
-            </div>
-          ) : <div className="flex flex-col gap-4">
+        <Dialog open={inviteDialogOpen} onClose={() => { if (!inviteSaving) setInviteDialogOpen(false); }} title="Undang lewat email">
+          <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">Undangan akan terikat ke email ini. Penerima perlu masuk dengan Google memakai email yang sama, lalu menerima undangan di berUang.</p>
             <Input label="Email penerima" type="email" autoComplete="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="nama@example.com" required />
             <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Menyiapkan...' : 'Buat email undangan'}</Button></div>
-          </div>}
+          </div>
         </Dialog>
 
         <Dialog open={confirmAction !== null} onClose={() => { if (!actionSaving) setConfirmAction(null); }} title="Keluar workspace?">
