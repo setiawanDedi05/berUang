@@ -3,25 +3,49 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/shared';
 
-const TOUR_STEPS = [
-  {
-    target: 'summary',
-    title: 'Ringkasan keuangan',
-    description: 'Saldo dan arus kas mengikuti periode aktif. Gunakan tombol mata untuk menyamarkan nominal.',
-  },
-  {
-    target: 'catat',
-    title: 'Catat transaksi',
-    description: 'Pilih Catat untuk menambahkan pemasukan atau pengeluaran.',
-  },
-  {
-    target: 'budget',
-    title: 'Atur budget',
-    description: 'Bagi dana ke kebutuhan dan pantau sisa atau defisit budget.',
-  },
-] as const;
+export type GuideTourKey = 'home' | 'budget' | 'expense' | 'income' | 'reports' | 'account';
+
+interface GuideStep {
+  target: string;
+  title: string;
+  description: string;
+}
+
+export const GUIDE_TOURS: Record<GuideTourKey, readonly GuideStep[]> = {
+  home: [
+    { target: 'summary', title: 'Ringkasan keuangan', description: 'Saldo dan arus kas mengikuti periode aktif. Gunakan tombol mata untuk menyamarkan nominal.' },
+    { target: 'catat', title: 'Catat transaksi', description: 'Pilih Catat untuk menambahkan pemasukan atau pengeluaran.' },
+    { target: 'budget', title: 'Atur budget', description: 'Bagi dana ke kebutuhan dan pantau sisa atau defisit budget.' },
+  ],
+  budget: [
+    { target: 'budget-period', title: 'Pilih periode', description: 'Pilih periode yang ingin dilihat atau disiapkan alokasinya.' },
+    { target: 'budget-summary', title: 'Cek dana dan budget', description: 'Lihat dana tersedia, dana yang belum dialokasikan, serta budget dan saldonya.' },
+    { target: 'budget-actions', title: 'Kelola alokasi', description: 'Tambah budget, alokasikan dana, atau transfer antar-budget sesuai hak akses.' },
+  ],
+  expense: [
+    { target: 'transaction-account', title: 'Pilih dompet', description: 'Pilih dompet yang membayar transaksi ini.' },
+    { target: 'transaction-amount', title: 'Masukkan nominal', description: 'Isi total pengeluaran. Saldo dompet berkurang setelah transaksi berhasil disimpan.' },
+    { target: 'transaction-budget', title: 'Bagi ke budget', description: 'Pilih budget untuk tiap bagian. Jumlah seluruh bagian harus sama dengan nominal transaksi.' },
+    { target: 'transaction-save', title: 'Simpan transaksi', description: 'Periksa kembali isian, lalu simpan. Draf offline tidak mengubah saldo sebelum dikirim.' },
+  ],
+  income: [
+    { target: 'transaction-account', title: 'Pilih dompet penerima', description: 'Pilih dompet tempat pemasukan dicatat.' },
+    { target: 'transaction-amount', title: 'Masukkan nominal', description: 'Isi jumlah uang yang masuk ke dompet.' },
+    { target: 'transaction-save', title: 'Simpan pemasukan', description: 'Periksa tanggal dan isian, lalu simpan pemasukan.' },
+  ],
+  reports: [
+    { target: 'reports-filter', title: 'Atur filter laporan', description: 'Pilih periode dan opsional budget untuk menyaring histori transaksi.' },
+    { target: 'reports-history', title: 'Buka detail transaksi', description: 'Pilih baris untuk melihat catatan dan pembagian transaksi.' },
+  ],
+  account: [
+    { target: 'account-profile', title: 'Profil akun', description: 'Periksa nama dan email yang terhubung dengan akun berUang.' },
+    { target: 'account-workspace', title: 'Ruang keuangan', description: 'Pilih ruang aktif dan buka pengaturan anggota atau periode.' },
+    { target: 'account-theme', title: 'Atur tampilan', description: 'Pilih tema terang, gelap, atau ikuti pengaturan perangkat.' },
+  ],
+};
 
 interface GuidedTourProps {
+  page: GuideTourKey;
   userId: string;
   ready: boolean;
 }
@@ -33,8 +57,9 @@ interface TargetPosition {
   height: number;
 }
 
-function getTourStorageKey(userId: string): string {
-  return `beruang:home-tour:${userId}`;
+function getTourStorageKey(userId: string, page: GuideTourKey): string {
+  if (page === 'home') return `beruang:home-tour:${userId}`;
+  return `beruang:guide-tour:${userId}:${page}`;
 }
 
 function getVisibleTarget(target: string): HTMLElement | null {
@@ -42,43 +67,53 @@ function getVisibleTarget(target: string): HTMLElement | null {
   return Array.from(candidates).find((candidate) => candidate.getClientRects().length > 0) ?? null;
 }
 
-export function GuidedTour({ userId, ready }: GuidedTourProps) {
+export function GuidedTour({ page, userId, ready }: GuidedTourProps) {
   const [stepIndex, setStepIndex] = useState<number | null>(null);
   const [targetPosition, setTargetPosition] = useState<TargetPosition | null>(null);
+  const steps = GUIDE_TOURS[page];
 
   const closeTour = useCallback(() => {
     try {
-      window.localStorage.setItem(getTourStorageKey(userId), 'seen');
+      window.localStorage.setItem(getTourStorageKey(userId, page), 'seen');
     } catch {
       // Keep the tour usable when browser storage is unavailable.
     }
     setStepIndex(null);
     setTargetPosition(null);
-  }, [userId]);
+  }, [page, userId]);
 
   useEffect(() => {
     if (!ready || !userId) return;
 
+    const openPageTour = (event: Event) => {
+      if ((event as CustomEvent<GuideTourKey>).detail !== page) return;
+      setTargetPosition(null);
+      setStepIndex(0);
+    };
+    window.addEventListener('beruang:open-page-guide', openPageTour);
+    const removeOpenPageTourListener = () => window.removeEventListener('beruang:open-page-guide', openPageTour);
+
     const url = new URL(window.location.href);
-    const requestedFromSettings = url.searchParams.get('panduan') === '1';
+    const requestedFromSettings = url.searchParams.get('panduan') === page;
     if (requestedFromSettings) {
       url.searchParams.delete('panduan');
       window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
       setStepIndex(0);
-      return;
+      return removeOpenPageTourListener;
     }
 
     try {
-      if (!window.localStorage.getItem(getTourStorageKey(userId))) setStepIndex(0);
+      if (!window.localStorage.getItem(getTourStorageKey(userId, page))) setStepIndex(0);
     } catch {
       setStepIndex(0);
     }
-  }, [ready, userId]);
+    return removeOpenPageTourListener;
+  }, [page, ready, userId]);
 
   useEffect(() => {
     if (stepIndex === null) return;
 
-    const step = TOUR_STEPS[stepIndex];
+    const step = steps[stepIndex];
     if (!step) return;
     const target = getVisibleTarget(step.target);
     if (!target) {
@@ -107,14 +142,14 @@ export function GuidedTour({ userId, ready }: GuidedTourProps) {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [closeTour, stepIndex]);
+  }, [closeTour, stepIndex, steps]);
 
   if (stepIndex === null || !targetPosition) return null;
 
-  const step = TOUR_STEPS[stepIndex];
+  const step = steps[stepIndex];
   if (!step) return null;
   const cardWidth = Math.min(340, window.innerWidth - 32);
-  const cardHeight = 172;
+  const cardHeight = 176;
   const top = targetPosition.top + targetPosition.height + cardHeight + 24 < window.innerHeight
     ? targetPosition.top + targetPosition.height + 12
     : Math.max(16, targetPosition.top - cardHeight - 12);
@@ -132,7 +167,7 @@ export function GuidedTour({ userId, ready }: GuidedTourProps) {
         preserveAspectRatio="none"
       >
         <defs>
-          <mask id="guided-tour-mask" maskUnits="userSpaceOnUse">
+          <mask id={`guide-mask-${page}`} maskUnits="userSpaceOnUse">
             <rect width={window.innerWidth} height={window.innerHeight} fill="white" />
             <rect
               x={targetPosition.left - 4}
@@ -148,7 +183,7 @@ export function GuidedTour({ userId, ready }: GuidedTourProps) {
           width={window.innerWidth}
           height={window.innerHeight}
           fill="rgba(0, 0, 0, 0.58)"
-          mask="url(#guided-tour-mask)"
+          mask={`url(#guide-mask-${page})`}
         />
         <rect
           x={targetPosition.left - 4}
@@ -173,7 +208,7 @@ export function GuidedTour({ userId, ready }: GuidedTourProps) {
             <h2 className="font-semibold">{step.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{step.description}</p>
           </div>
-          <span className="shrink-0 text-xs text-muted-foreground">{stepIndex + 1} dari {TOUR_STEPS.length}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{stepIndex + 1} dari {steps.length}</span>
         </div>
         <div className="mt-4 flex items-center justify-between gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={closeTour}>Lewati</Button>
@@ -187,11 +222,11 @@ export function GuidedTour({ userId, ready }: GuidedTourProps) {
               type="button"
               size="sm"
               onClick={() => {
-                if (stepIndex === TOUR_STEPS.length - 1) closeTour();
+                if (stepIndex === steps.length - 1) closeTour();
                 else setStepIndex(stepIndex + 1);
               }}
             >
-              {stepIndex === TOUR_STEPS.length - 1 ? 'Selesai' : 'Lanjut'}
+              {stepIndex === steps.length - 1 ? 'Selesai' : 'Lanjut'}
             </Button>
           </div>
         </div>

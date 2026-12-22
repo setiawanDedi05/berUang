@@ -18,8 +18,8 @@ import type { Budget } from '@/features/budget';
 import { createPeriodService, type Period } from '@/features/period';
 import { createTransactionService, TransferDialog, type Transaction } from '@/features/transaction';
 import { AppShell, Button, Card, Dialog, formatDisplayDateRange, LoadingState, Toast } from '@/shared';
+import { GuidedTour } from '@/features/onboarding';
 import { createDashboardService, type DashboardSnapshot } from '../dashboard-service';
-import { GuidedTour } from './guided-tour';
 
 function idr(value: number): string {
   return `Rp ${Math.abs(value).toLocaleString('id-ID')}`;
@@ -171,7 +171,7 @@ export function DashboardView() {
       {detailLoading ? <LoadingState label="Memuat detail transaksi..." /> : detail ? <div className="flex flex-col gap-3 text-sm"><div className="flex justify-between"><span>{transactionLabel(detail)}</span><strong>{detail.type === 'income' ? '+' : detail.type === 'expense' ? '−' : ''}{amountText(detail.amount)}</strong></div><div className="flex justify-between"><span>Tanggal</span><span>{detail.date}</span></div>{detail.note ? <p>{detail.note}</p> : null}{detail.splits.map((split, index) => <div key={`${split.budgetId}-${split.categoryId}-${index}`} className="flex justify-between border-t pt-2"><span>{split.itemName ? `${split.itemName} · ${split.categoryName}` : split.categoryName}</span><span>{amountText(split.amount)}</span></div>)}</div> : null}
     </Dialog>
     {active ? <TransferDialog open={transferOpen} workspaceId={active.id} accounts={accounts} onClose={() => setTransferOpen(false)} onSuccess={() => { setTransferOpen(false); setSuccess('Transfer berhasil'); void reload(); }} /> : null}
-    {session?.user.id ? <GuidedTour userId={session.user.id} ready={Boolean(summary && currentPeriod)} /> : null}
+    {session?.user.id ? <GuidedTour page="home" userId={session.user.id} ready={Boolean(summary && currentPeriod)} /> : null}
     {success ? <Toast message={success} tone="success" /> : null}
   </AppShell></RequireAuth>;
 }
