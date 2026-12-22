@@ -20,6 +20,7 @@ function humanize(cause: unknown, fallback: string): string {
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
   if (message.includes('INVALID_REQUEST')) return 'Masukkan alamat email penerima yang valid.';
   if (message.includes('INVITE_SELF')) return 'Gunakan email anggota lain untuk undangan.';
+  if (message.includes('INVITE_EMAIL_SEND_FAILED')) return 'Undangan dibuat, tetapi email gagal dikirim. Periksa konfigurasi email lalu coba lagi.';
   if (message.includes('STALE_VERSION')) return 'Workspace sudah berubah. Muat ulang lalu coba lagi.';
   if (message.includes('PERIOD_IN_USE')) return 'Periode ini sudah memiliki transaksi atau alokasi budget, jadi tidak dapat dihapus.';
   if (message.includes('PERIOD_NOT_FUTURE')) return 'Hanya periode mendatang yang dapat dihapus.';
@@ -118,12 +119,9 @@ export function WorkspaceSettingsView() {
     setInviteSaving(true);
     try {
       await createInvite(email);
-      const subject = 'Undangan bergabung ke workspace berUang';
-      const body = `Kamu diundang untuk bergabung ke workspace berUang${active?.name ? ` “${active.name}”` : ''}.\n\nBuka ${window.location.origin}, lalu masuk dengan Google menggunakan alamat email ini. Undangan akan muncul setelah kamu masuk.\n\nUndangan berlaku selama 24 jam.`;
       setInviteDialogOpen(false);
       setInviteEmail('');
-      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      setSuccess('Undangan dibuat. Kirim draf email yang terbuka agar teman mendapat pemberitahuan.');
+      setSuccess('Email undangan berhasil dikirim. Undangan aktif selama 24 jam.');
       setError(null);
     } catch (cause) {
       setError(humanize(cause, 'Undangan email gagal dibuat.'));
@@ -300,7 +298,7 @@ export function WorkspaceSettingsView() {
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">Undangan akan terikat ke email ini. Penerima perlu masuk dengan Google memakai email yang sama, lalu menerima undangan di berUang.</p>
             <Input label="Email penerima" type="email" autoComplete="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="nama@example.com" required />
-            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Menyiapkan...' : 'Buat email undangan'}</Button></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Mengirim...' : 'Kirim undangan email'}</Button></div>
           </div>
         </Dialog>
 

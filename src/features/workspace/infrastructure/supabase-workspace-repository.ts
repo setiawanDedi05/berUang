@@ -46,7 +46,12 @@ export function createSupabaseWorkspaceRepository(
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
       const { data, error } = await client.rpc('create_invite', { p_request: { workspace_id: workspaceId, email, replace_invite_id: replaceInviteId } });
       if (error) throw error; const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
-      return { id: String(row.invite_id), email: String(row.invited_email), expiresAt: String(row.expires_at) };
+      const invite = { id: String(row.invite_id), email: String(row.invited_email), expiresAt: String(row.expires_at) };
+      const { error: emailError } = await client.functions.invoke('send-invite-email', {
+        body: { invite_id: invite.id },
+      });
+      if (emailError) throw new Error('INVITE_EMAIL_SEND_FAILED');
+      return invite;
     },
     async revokeInvite(inviteId) {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
