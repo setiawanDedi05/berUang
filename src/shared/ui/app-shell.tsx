@@ -103,6 +103,7 @@ export function AppShell({
                 <Link
                   key={item.label}
                   href={item.href}
+                  data-tour={item.label === 'Budget' || item.label === 'Catat' ? item.label.toLowerCase() : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-[14px] ${
                     active
@@ -179,6 +180,7 @@ export function AppShell({
             <Link
               key={item.label}
               href={item.href}
+              data-tour={item.label === 'Budget' || item.label === 'Catat' ? item.label.toLowerCase() : undefined}
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 px-1 text-[12px] ${
                 active ? 'font-semibold text-[var(--ink)]' : 'text-[var(--sub)]'

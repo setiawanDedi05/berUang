@@ -109,6 +109,18 @@ export function SettingsView() {
             </Card>
           ) : null}
 
+          <Card aria-labelledby="guide-heading">
+            <h2 id="guide-heading" className="text-[18px] font-semibold text-[var(--ink)]">
+              Panduan penggunaan
+            </h2>
+            <p className="mt-1 text-sm text-[var(--sub)]">
+              Lihat lagi pengenalan ringkasan, pencatatan transaksi, dan budget di Beranda.
+            </p>
+            <Button className="mt-3" variant="secondary" onClick={() => router.push('/?panduan=1')}>
+              Lihat panduan Beranda
+            </Button>
+          </Card>
+
           {/* Appearance card */}
           <Card aria-labelledby="appearance-heading">
             <h2
