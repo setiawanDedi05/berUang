@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Input } from '@/shared';
 
 interface PinRecord {
@@ -23,6 +23,7 @@ interface AppLockContextValue {
 const AppLockContext = createContext<AppLockContextValue | null>(null);
 const STORAGE_PREFIX = 'beruang:app-lock:';
 const ITERATIONS = 210_000;
+const BACKGROUND_LOCK_DELAY_MS = 60_000;
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
@@ -63,6 +64,8 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
   const [locked, setLocked] = useState(false);
   const [offlineEncryptionKey, setOfflineEncryptionKey] = useState<CryptoKey | null>(null);
   const [lockError, setLockError] = useState<string | null>(null);
+  const backgroundSinceRef = useRef<number | null>(null);
+  const backgroundLockTimerRef = useRef<number | null>(null);
   const ready = !userId || loadedUserId === userId;
 
   useEffect(() => {
@@ -90,14 +93,34 @@ export function AppLockProvider({ userId, onReset, children }: { userId: string 
 
   useEffect(() => {
     if (!userId || !record) return;
+    const lockNow = () => {
+      setLocked(true);
+      setOfflineEncryptionKey(null);
+    };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        setLocked(true);
-        setOfflineEncryptionKey(null);
+        if (backgroundSinceRef.current !== null) return;
+        backgroundSinceRef.current = Date.now();
+        backgroundLockTimerRef.current = window.setTimeout(() => {
+          if (document.visibilityState === 'hidden') lockNow();
+        }, BACKGROUND_LOCK_DELAY_MS);
+        return;
       }
+
+      const backgroundSince = backgroundSinceRef.current;
+      if (backgroundSince === null) return;
+      backgroundSinceRef.current = null;
+      if (backgroundLockTimerRef.current !== null) window.clearTimeout(backgroundLockTimerRef.current);
+      backgroundLockTimerRef.current = null;
+      if (Date.now() - backgroundSince >= BACKGROUND_LOCK_DELAY_MS) lockNow();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (backgroundLockTimerRef.current !== null) window.clearTimeout(backgroundLockTimerRef.current);
+      backgroundLockTimerRef.current = null;
+      backgroundSinceRef.current = null;
+    };
   }, [record, userId]);
 
   const lock = useCallback(() => {

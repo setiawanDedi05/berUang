@@ -43,7 +43,7 @@ export function AppLockControls() {
           <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <h2 id="app-lock-heading" className="text-lg font-semibold">Kunci aplikasi</h2>
-            <p className="mt-1 text-sm text-muted-foreground">PIN 6 angka melindungi kunci enkripsi draf offline di perangkat ini. Aplikasi terkunci saat berpindah ke aplikasi lain. PIN tidak menggantikan login.</p>
+            <p className="mt-1 text-sm text-muted-foreground">PIN 6 angka melindungi kunci enkripsi draf offline di perangkat ini. Aplikasi terkunci setelah 1 menit di background. PIN tidak menggantikan login.</p>
             {configured ? <Button className="mt-3" type="button" variant="secondary" onClick={lock}>Kunci aplikasi sekarang</Button> : <Button className="mt-3" type="button" onClick={() => { setOpen(true); setError(null); }}>Aktifkan PIN aplikasi</Button>}
             {configured ? <p className="mt-2 text-xs text-muted-foreground">Untuk reset PIN, keluar dari akun di perangkat ini.</p> : null}
           </div>
