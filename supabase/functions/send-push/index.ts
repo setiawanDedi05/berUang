@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import webpush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 
 interface OutboxEvent {
   event_id: string;
@@ -51,7 +51,7 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Push worker is not configured.' }, { status: 503, headers: jsonHeaders });
   }
 
-  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+  setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -169,7 +169,7 @@ Deno.serve(async (request) => {
               || !latestPreference?.enabled || !latestSubscription || !isAllowedPushEndpoint(latestSubscription.endpoint)) continue;
 
           try {
-            await webpush.sendNotification(
+            await sendNotification(
               {
                 endpoint: latestSubscription.endpoint,
                 keys: { p256dh: latestSubscription.p256dh, auth: latestSubscription.auth },
