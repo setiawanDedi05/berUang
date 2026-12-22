@@ -93,7 +93,7 @@ Gunakan [daftar K02–K11](PLAN.md#keputusan-terbuka) bersama [batas operasi](SU
 
 - K02 menentukan rekening eligible. Contoh rumus dengan kas diketahui tidak membuktikan pemilihan rekening.
 - K03–K08 memerlukan contoh nilai dan hasil yang disetujui untuk persentase, defisit bersaing, pengembalian pribadi, cicilan, pengakuan kredit serta refund. Jangan menebak cara pembagian, TTL pengajuan privat atau biaya. Ulangi varian lintas fitur setelah keputusan dicatat.
-- K09 sudah diputuskan: uji kepemilikan endpoint, revoke, pergantian akun dan payload generik. K10 dibatalkan. K11 tetap memerlukan bukti operasi serta aset. Uji session dan RLS yang independen tetap berjalan. Layanan berbayar dan deployment memerlukan persetujuan tersendiri.
+- K09 sudah diputuskan: uji kepemilikan endpoint, revoke, pergantian akun, rincian push anggota bersama, serta penolakan data private workspace. K10 dibatalkan. K11 tetap memerlukan bukti operasi serta aset. Uji session dan RLS yang independen tetap berjalan. Layanan berbayar dan deployment memerlukan persetujuan tersendiri.
 
 ## Pencatatan hasil dan keputusan rilis
 

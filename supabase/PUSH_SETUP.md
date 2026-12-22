@@ -1,6 +1,6 @@
 # Aktivasi push notification
 
-Implementasi ini mengirim push generik untuk transaksi baru oleh anggota lain di workspace bersama. Pengguna mengaktifkan perangkat di **Akun & pengaturan** dan memilih preferensi **Aktivitas anggota**. Push tidak memuat nominal atau detail transaksi.
+Implementasi ini mengirim detail transaksi baru oleh anggota lain di workspace bersama: jenis, nominal, tanggal, kategori/item, nama rekening dan catatan. Detail dapat terlihat di layar terkunci. Worker hanya mengirim kepada anggota aktif workspace yang menyalakan preferensi **Aktivitas anggota**. Push tidak memuat data private workspace.
 
 ## 1. Buat kunci VAPID
 

@@ -29,7 +29,7 @@ Sumber utama adalah [keputusan database](DATABASE.md#keputusan-yang-masih-terbuk
 | K06 | Tetapkan pembagian pembayaran ke jadwal cicilan. Utang awal, biaya nonnol dan perlakuan kelebihan bayar tetap dibatasi terpisah. |
 | K07 | Tetapkan saat pembebanan budget dan kategori pada kredit serta paylater. |
 | K08 | Tetapkan tautan asal, batas kumulatif, parsial, split, lintas periode dan dampak refund kredit. |
-| K09 | **Diputuskan** — [kepemilikan endpoint push](DECISIONS.md#k09): satu endpoint satu pengguna, registrasi akun lain ditolak sampai revoke terkonfirmasi, worker cek ulang hak, payload generik. |
+| K09 | **Diputuskan** — [kepemilikan endpoint dan isi push](DECISIONS.md#k09): satu endpoint satu pengguna, registrasi akun lain ditolak sampai revoke terkonfirmasi, worker cek ulang hak, detail transaksi bersama boleh tampil di notifikasi termasuk layar terkunci. |
 | K10 | **Dibatalkan pemilik produk** — backup/restore di luar scope karena belum ada mekanisme backup. Lihat [K10](DECISIONS.md#k10). |
 | K11 | Dapatkan aset logo asli dan bukti kesiapan layanan sebelum rilis. Gunakan wordmark sementara. Layanan berbayar dan deployment memerlukan persetujuan tersendiri. |
 
@@ -339,7 +339,7 @@ Prasyarat [BU-32](#bu-32-lanjutkan-draf-tanpa-koneksi) · [Arsitektur akses](ARC
 Prasyarat [BU-27](#bu-27-kelola-inbox-dan-preferensi-sendiri), [BU-33](#bu-33-pasang-pwa-dan-kunci-layar) · [K09](DECISIONS.md#k09) · [Layanan](DATABASE.md#layanan-pendukung) · [R1–R3](DATABASE.md#akses-dan-rls) · [Operasi pendukung](SUPABASE_CONTRACTS.md#operasi-pendukung)
 
 - **Lingkup** — Kelola perangkat sesi melalui `v_my_push_subscriptions` dan [kontrak K09](DECISIONS.md#k09). Worker memeriksa ulang izin ketika mengirim kejadian outbox.
-- **Kriteria** — Pesan layar terkunci generik. Endpoint aktif terikat satu pengguna. Buka pesan memicu autentikasi dan refetch lokal.
+- **Kriteria** — Detail transaksi baru workspace bersama dapat tampil di layar terkunci hanya untuk anggota aktif dengan preferensi aktif. Endpoint aktif terikat satu pengguna. Buka pesan memicu autentikasi dan refetch lokal.
 - **Uji** — Izin ditolak, endpoint berpindah akun, retry worker, perubahan preferensi dan revoke setelah antre. Verifikasi penerimaan nyata termasuk iOS terpasang.
 - **Slice awal** — Push transaksi baru oleh anggota lain pada workspace bersama. Push budget dan tagihan menunggu event sumber domain dan preferensinya.
 

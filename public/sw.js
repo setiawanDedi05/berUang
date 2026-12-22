@@ -26,8 +26,16 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  event.waitUntil(self.registration.showNotification('Aktivitas baru', {
-    body: 'Ada aktivitas baru di berUang. Buka aplikasi untuk melihatnya.',
+  let payload = {};
+  try {
+    payload = event.data?.json() ?? {};
+  } catch {
+    payload = {};
+  }
+  const title = typeof payload.title === 'string' ? payload.title.slice(0, 80) : 'Aktivitas baru';
+  const body = typeof payload.body === 'string' ? payload.body.slice(0, 300) : 'Ada aktivitas baru di berUang.';
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     data: { url: '/' },

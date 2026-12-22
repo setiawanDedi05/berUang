@@ -17,7 +17,86 @@ interface PushSubscriptionRow {
   auth: string;
 }
 
+interface TransactionSplitDetail {
+  amount_text: string;
+  item_name: string | null;
+  category: { name: string } | { name: string }[] | null;
+  budget: { name: string } | { name: string }[] | null;
+}
+
+interface LedgerAccountDetail {
+  account: { name: string } | { name: string }[] | null;
+}
+
 const jsonHeaders = { 'Content-Type': 'application/json' };
+
+function relationName(value: { name: string } | { name: string }[] | null): string | null {
+  const relation = Array.isArray(value) ? value[0] : value;
+  return relation?.name ?? null;
+}
+
+function formatIdr(value: number | string): string {
+  const rawAmount = String(value);
+  if (!/^-?\d+$/.test(rawAmount)) return '';
+  try {
+    return `Rp${new Intl.NumberFormat('id-ID').format(BigInt(rawAmount))}`;
+  } catch {
+    return '';
+  }
+}
+
+function formatEffectiveDate(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function truncate(value: string, maxLength: number): string {
+  const characters = Array.from(value);
+  return characters.length > maxLength ? `${characters.slice(0, maxLength - 1).join('')}…` : value;
+}
+
+function buildTransactionNotification(
+  transaction: { type: string; amount_text: string; effective_date: string; note: string | null },
+  splits: TransactionSplitDetail[],
+  ledgerEntries: LedgerAccountDetail[],
+) {
+  const typeLabel = transaction.type === 'income'
+    ? 'Pemasukan'
+    : transaction.type === 'expense'
+      ? 'Pengeluaran'
+      : transaction.type === 'transfer'
+        ? 'Transfer'
+        : 'Transaksi';
+  const categoryDetails = splits.map((split) => {
+    const categoryName = relationName(split.category) ?? relationName(split.budget) ?? 'Lainnya';
+    const itemName = split.item_name?.trim();
+    const item = itemName ? `${itemName} · ` : '';
+    return `${item}${categoryName} ${formatIdr(split.amount_text)}`.trim();
+  }).join(', ');
+  const accountNames = ledgerEntries
+    .map((entry) => relationName(entry.account))
+    .filter((name): name is string => Boolean(name));
+  const accounts = accountNames.length > 1
+    ? `Rekening: ${accountNames.join(' → ')}`
+    : accountNames.length === 1
+      ? `Rekening: ${accountNames[0]}`
+      : '';
+  const details = [
+    formatIdr(transaction.amount_text),
+    formatEffectiveDate(transaction.effective_date),
+    categoryDetails ? truncate(categoryDetails, 110) : '',
+    accounts,
+    transaction.note?.trim() ? `Catatan: ${truncate(transaction.note.trim(), 120)}` : '',
+  ].filter(Boolean);
+
+  return { title: `${typeLabel} baru`, body: truncate(details.join(' · '), 300) };
+}
 
 function isAllowedPushEndpoint(value: string): boolean {
   try {
@@ -66,7 +145,7 @@ Deno.serve(async (request) => {
     try {
       const { data: transaction } = await admin
         .from('transactions')
-        .select('status,workspace_id')
+        .select('status,workspace_id,type,amount_text:amount::text,effective_date,note')
         .eq('id', event.transaction_id)
         .maybeSingle();
       if (!transaction || transaction.status !== 'active' || transaction.workspace_id !== event.workspace_id) {
@@ -74,6 +153,25 @@ Deno.serve(async (request) => {
         delivered += 1;
         continue;
       }
+
+      const [{ data: splitRows, error: splitError }, { data: ledgerRows, error: ledgerError }] = await Promise.all([
+        admin
+          .from('transaction_splits')
+          .select('amount_text:amount::text,item_name,category:categories(name),budget:budgets(name)')
+          .eq('transaction_id', event.transaction_id)
+          .order('line_no'),
+        admin
+          .from('ledger_entries')
+          .select('account:accounts(name)')
+          .eq('transaction_id', event.transaction_id)
+          .order('line_no'),
+      ]);
+      if (splitError || ledgerError) throw new Error('TRANSACTION_DETAIL_LOOKUP_FAILED');
+      const notification = buildTransactionNotification(
+        transaction,
+        (splitRows ?? []) as TransactionSplitDetail[],
+        (ledgerRows ?? []) as LedgerAccountDetail[],
+      );
 
       const { data: workspace } = await admin
         .from('workspaces')
@@ -174,7 +272,11 @@ Deno.serve(async (request) => {
                 endpoint: latestSubscription.endpoint,
                 keys: { p256dh: latestSubscription.p256dh, auth: latestSubscription.auth },
               },
-              JSON.stringify({ kind: 'partner_transaction' }),
+              JSON.stringify({
+                kind: 'partner_transaction',
+                title: notification.title,
+                body: notification.body,
+              }),
               { TTL: 60 * 60, urgency: 'normal' },
             );
             const { error: deliveryError } = await admin.from('push_deliveries').insert({

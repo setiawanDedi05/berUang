@@ -117,7 +117,7 @@ export function PushNotificationControls({ workspaceId, workspaceType }: PushNot
         throw cause;
       }
       setSubscription(nextSubscription);
-      setNotice('Notifikasi aktif di perangkat ini. Pesan yang tampil tetap generik.');
+      setNotice('Notifikasi aktif di perangkat ini. Detail transaksi dapat tampil di notifikasi.');
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
       setError(message.includes('ENDPOINT_BOUND_TO_ANOTHER_USER')
@@ -200,7 +200,7 @@ export function PushNotificationControls({ workspaceId, workspaceType }: PushNot
         <Bell className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 id="push-heading" className="text-lg font-semibold">Notifikasi</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{permissionText} Pesan di layar terkunci tidak memuat nominal, nama rekening, atau detail transaksi.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{permissionText} Notifikasi aktivitas anggota dapat menampilkan nominal, kategori, rekening, dan catatan transaksi di layar terkunci.</p>
           {!applicationServerKey ? <div className="mt-3"><div className="rounded-xl border p-3 text-sm text-muted-foreground" role="status">Push belum dikonfigurasi. Tambahkan kunci publik VAPID ke konfigurasi web sebelum mengaktifkan notifikasi.</div></div> : null}
           {applicationServerKey && supported ? (
             <Button className="mt-3" type="button" variant={currentSubscriptionId ? 'secondary' : 'primary'} disabled={busy || !online || requiresHomeScreen} onClick={() => void (currentSubscriptionId ? disablePush() : enablePush())}>
