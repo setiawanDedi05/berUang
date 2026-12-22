@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 
+const logoBytes = await Deno.readFile(new URL('./logo-light.png', import.meta.url));
+
 interface ClaimedInvite {
   invited_email: string;
   expires_at: string;
@@ -83,10 +85,8 @@ Deno.serve(async (request) => {
     timeZone: 'Asia/Jakarta',
   }).format(new Date(invite.expires_at));
   const loginUrl = `${appUrl}/login`;
-  const logoUrl = `${appUrl}/brand/logo-light.png`;
   const safeWorkspaceName = escapeHtml(invite.workspace_name);
   const safeLoginUrl = escapeHtml(loginUrl);
-  const safeLogoUrl = escapeHtml(logoUrl);
   const safeExpiry = escapeHtml(expiry);
 
   try {
@@ -94,11 +94,18 @@ Deno.serve(async (request) => {
       from: smtpFrom,
       to: invite.invited_email,
       subject: 'Undangan bergabung ke workspace berUang',
+      attachments: [{
+        filename: 'beruang-logo.png',
+        content: logoBytes,
+        contentType: 'image/png',
+        contentDisposition: 'inline',
+        cid: 'beruang-logo',
+      }],
       html: `
         <div style="margin:0;background:#f5f5f5;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#171717">
           <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5e5e5;border-radius:16px;padding:32px">
             <div style="text-align:center;margin-bottom:24px">
-              <img src="${safeLogoUrl}" alt="berUang" width="64" height="64" style="display:block;width:64px;height:64px;margin:0 auto 12px;object-fit:contain" />
+              <img src="cid:beruang-logo" alt="Logo beruang berUang" width="64" height="64" style="display:block;width:64px;height:64px;margin:0 auto 12px;object-fit:contain" />
               <div style="font-size:22px;font-weight:700;letter-spacing:-0.4px">berUang</div>
             </div>
             <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px">Kamu diundang bergabung</h1>
