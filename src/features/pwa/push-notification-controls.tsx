@@ -224,13 +224,25 @@ export function PushNotificationControls({ workspaceId, workspaceType }: PushNot
           {workspaceType === 'shared' && workspaceId ? (
             <div className="mt-4 rounded-xl border p-3">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-medium">Aktivitas anggota</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Beri tahu saya saat anggota lain mencatat transaksi di workspace ini.</p>
+                <div className="min-w-0">
+                  <p id="activity-preference-label" className="font-medium">Aktivitas anggota</p>
+                  <p id="activity-preference-description" className="mt-1 text-sm text-muted-foreground">Beri tahu saya saat anggota lain mencatat transaksi di workspace ini.</p>
                 </div>
-                <Button type="button" size="sm" variant={preference?.enabled ? 'primary' : 'secondary'} disabled={busy || !preference} aria-pressed={Boolean(preference?.enabled)} onClick={() => void updatePreference(!preference?.enabled)}>
-                  {preference?.enabled ? 'Aktif' : 'Nonaktif'}
-                </Button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(preference?.enabled)}
+                  aria-labelledby="activity-preference-label"
+                  aria-describedby="activity-preference-description"
+                  disabled={busy || !online || !preference}
+                  onClick={() => void updatePreference(!preference?.enabled)}
+                  className={`relative inline-flex h-11 w-14 shrink-0 items-center rounded-full border p-1 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 ${preference?.enabled ? 'border-primary bg-primary' : 'border-input bg-muted'}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-6 rounded-full shadow-sm transition-transform ${preference?.enabled ? 'translate-x-6 bg-primary-foreground' : 'translate-x-0 bg-background'}`}
+                  />
+                </button>
               </div>
             </div>
           ) : null}
