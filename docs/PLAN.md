@@ -341,6 +341,7 @@ Prasyarat [BU-27](#bu-27-kelola-inbox-dan-preferensi-sendiri), [BU-33](#bu-33-pa
 - **Lingkup** — Kelola perangkat sesi melalui `v_my_push_subscriptions` dan [kontrak K09](DECISIONS.md#k09). Worker memeriksa ulang izin ketika mengirim kejadian outbox.
 - **Kriteria** — Pesan layar terkunci generik. Endpoint aktif terikat satu pengguna. Buka pesan memicu autentikasi dan refetch lokal.
 - **Uji** — Izin ditolak, endpoint berpindah akun, retry worker, perubahan preferensi dan revoke setelah antre. Verifikasi penerimaan nyata termasuk iOS terpasang.
+- **Slice awal** — Push transaksi baru oleh anggota lain pada workspace bersama. Push budget dan tagihan menunggu event sumber domain dan preferensinya.
 
 ### BU-35 Cadangkan dan pulihkan data (dibatalkan)
 
