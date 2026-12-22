@@ -37,11 +37,11 @@ Format argumen mengikuti [Supabase RPC](https://supabase.com/docs/reference/java
 | S | M pada workspace bersama. Semua anggota aktif setara dalam transaksi bersama |
 | P | Pemilik aktif workspace pribadi yang dipilih |
 | R | U adalah penerima permintaan yang dimaksud. Hanya ringkasan consent yang boleh dibaca tanpa membership sumber |
-| I | U membawa token undangan sah untuk workspace bersama aktif. Sebelum join, hanya `preview_invite` dapat mengungkap nama workspace melalui token |
+| I | U memiliki email terverifikasi yang cocok dengan undangan workspace bersama aktif. Sebelum join, hanya undangan cocok yang mengungkap nama workspace dan masa berlaku |
 
 Gabungan kode berarti semua syarat harus terpenuhi. Tolak sesi anonim. Untuk mutasi keuangan, workspace dan objek sasaran harus masih dapat ditulis. Arsip menghentikan posting dan undangan. Histori tetap mengikuti hak baca saat ini. Tidak ada akses turunan dari keluarga, pendanaan atau undangan.
 
-Terapkan [R1–R3](DATABASE.md#akses-dan-rls) pada baris induk, anak, proyeksi dan semua jalur alternatif. Pakai view `security_invoker` hanya bila grant kolom dasar dan RLS aman juga saat dipanggil langsung. Jika penyaringan membutuhkan hak tambahan, gunakan RPC sempit dengan otorisasi eksplisit, hak minimal dan `search_path` tetap. Cabut EXECUTE bawaan, izinkan hanya operasi yang diterbitkan. Tidak ada DML klien pada tabel bisnis. Schema internal, jurnal mentah, pasangan funding, outbox, hash undangan dan catatan retry tidak diekspos. Role servis tidak masuk aplikasi.
+Terapkan [R1–R3](DATABASE.md#akses-dan-rls) pada baris induk, anak, proyeksi dan semua jalur alternatif. Pakai view `security_invoker` hanya bila grant kolom dasar dan RLS aman juga saat dipanggil langsung. Jika penyaringan membutuhkan hak tambahan, gunakan RPC sempit dengan otorisasi eksplisit, hak minimal dan `search_path` tetap. Cabut EXECUTE bawaan, izinkan hanya operasi yang diterbitkan. Tidak ada DML klien pada tabel bisnis. Schema internal, jurnal mentah, pasangan funding, outbox, alamat email undangan dan catatan retry tidak diekspos. Role servis tidak masuk aplikasi.
 
 ## Query baca
 
@@ -68,7 +68,7 @@ Pilih kolom yang tercantum. Tambahkan `workspace_id` pada semua baris berlingkup
 
 | RPC | Hak | Filter | Hasil detail atau satu item L |
 | --- | --- | --- | --- |
-| `preview_invite` | I | `token`, tanpa W | `{workspace_name}` saja, tanpa ID, tipe, jumlah atau daftar anggota maupun metadata lain |
+| `list_pending_invites` | U dengan email terverifikasi | tanpa input | `invite_id, workspace_name, expires_at` untuk alamat sesi saja; tanpa anggota atau data keuangan |
 | `get_dashboard` | M | W, `period_id` | `period_id, cash, income, expense, unallocated, deficit, savings, net_worth, as_of`. Agregat dalam satu snapshot |
 | `list_accounts` | M | W, `period_id`, L, `include_archived?` | `account_id, name, type, owner_label?, balance, credit_limit?, account_version, archived_at?`. Hanya instance rekening periode itu; saldo periode lain tidak dihitung. Tanpa akun lawan |
 | `list_transactions` | M | W, L, `period_id?, budget_id?, type?, before_date?, before_created_at?, before_transaction_id?` | `transaction_id, root_id, version, effective_date, created_at, period_id, type, amount, signed_amount, status, member_id?, splits[]`. Terapkan filter ruang, periode, budget dan jenis sebelum limit. Urut menurun menurut tanggal, waktu pencatatan dan ID; ketiganya membentuk cursor stabil halaman berikut. Satu versi bisnis aktif per root |
@@ -121,8 +121,8 @@ Metadata berikut berada langsung di `p_request`. Kolom **Payload** pada tabel be
 | --- | --- | --- | --- | --- |
 | `ensure_primary_workspace` | U | `name?` | Secara atomik membuat ruang keuangan utama bila akun belum memiliki owner workspace. Jika sudah ada, mengembalikan workspace yang sama. Tidak menyentuh `auth.users` | `workspace_id, workspace_version, my_role` |
 | `rename_workspace` | O, W V | `name` | Nama dipangkas, wajib 1–120 karakter. Hanya owner aktif pada workspace yang belum diarsipkan; lock baris dan cek ulang versi sebelum update | `workspace_id, workspace_version` |
-| `create_invite` | O + S, W | `replace_invite_id?` | Token acak, hash saja di penyimpanan, berlaku 24 jam. Bila mengganti, wajib V dan cabut undangan lama yang masih berlaku di commit yang sama | `invite_id, expires_at, workspace_version, token` sekali |
-| `accept_invite` | I, tanpa W | `token` | Server mencari scope lewat hash. Batasi percobaan. Setelah lock, periksa ulang workspace bersama aktif, belum dipakai, tidak dicabut dan belum kedaluwarsa. Konsumsi dan aktifkan membership bersama, tanpa memilih role | `workspace_id, workspace_version, my_role` |
+| `create_invite` | O + S, W | `email, replace_invite_id?` | Normalisasi email, ikat ke undangan yang berlaku 24 jam. Cabut undangan pending sebelumnya untuk alamat yang sama dalam workspace | `invite_id, expires_at, workspace_version, invited_email` |
+| `accept_invite` | I, tanpa W | `invite_id` | Email JWT terverifikasi harus cocok. Setelah lock, periksa ulang workspace bersama aktif, belum dipakai, tidak dicabut dan belum kedaluwarsa. Konsumsi dan aktifkan membership bersama, tanpa memilih role | `workspace_id, workspace_version, my_role` |
 | `revoke_invite` | O + S, W V | `invite_id` | Harus milik workspace dan belum dipakai. Tidak boleh menjadi terpakai sekaligus dicabut | `invite_id, revoked_at, workspace_version` |
 | `revoke_member` | O + S, W V | `member_id` | Anggota aktif lokal. Lindungi owner utama dan owner terakhir. Pertahankan histori, hentikan akses baru | `member_id, status, workspace_version` |
 | `transfer_ownership` | O + S, W V | `new_owner_id` | Penerima anggota aktif lokal. [R02](DECISIONS.md#r02) menetapkan penerima sebagai owner utama, owner utama lama sebagai anggota biasa aktif dan owner lain tetap. Terapkan bersama dalam satu commit tanpa membuat anggota keluar. Tidak memberi akses ke workspace lain | `owner_id, workspace_version` |
@@ -131,9 +131,9 @@ Metadata berikut berada langsung di `p_request`. Kolom **Payload** pada tabel be
 
 Perubahan membership dan siklus undangan memperbarui versi workspace yang dipakai V. Memakai undangan tidak boleh menurunkan role owner. `member_id` adalah `user_id` dari membership lokal. Gunakan `INVITE_UNAVAILABLE` untuk token tidak dikenal, kedaluwarsa, terpakai pihak lain atau dicabut. Gunakan `OWNER_REQUIRED` hanya setelah otorisasi untuk tindakan yang melanggar invariant owner.
 
-**[R01](DECISIONS.md#r01) · Pratinjau.** Panggil RPC baca `preview_invite` dengan `{"p_request":{"token":"<token>"}}` setelah login. Contoh sukses HTTP 200 adalah `{"workspace_name":"Keluarga Contoh"}`. Batasi percobaan pratinjau dan penerimaan. Cocokkan hash token, workspace bersama aktif, status belum dipakai dan belum dicabut serta waktu server sebelum `expires_at`. Tanpa key idempotensi, konsumsi token, perubahan versi atau hak akses. Setiap pembacaan mengecek keadaan terkini.
+**[R01](DECISIONS.md#r01) · Undangan email.** `list_pending_invites()` membaca undangan yang alamatnya cocok dengan email sesi terverifikasi dan hanya mengembalikan ID undangan, nama workspace dan masa berlaku. Pembacaan tidak mengubah membership atau memakai undangan. `accept_invite` memeriksa kembali email, status undangan serta workspace di bawah lock sebelum konsumsi atomik. Email pemberitahuan disiapkan oleh aplikasi email perangkat; tidak ada tautan bearer atau pengiriman dari server.
 
-Gunakan 401 `UNAUTHENTICATED` tanpa sesi, 400 `INVALID_REQUEST` untuk struktur salah, 429 `RATE_LIMITED` saat dibatasi dan 409 `INVITE_UNAVAILABLE` yang seragam untuk token tak dikenal, terpakai, dicabut, kedaluwarsa atau workspace tidak tersedia. Konfirmasi tetap memakai `accept_invite` dengan token asli dan key mutasi. Hasil pratinjau tidak membuktikan hak join. Retry penerimaan yang sudah berhasil mengikuti [aturan replay](#idempotensi-dan-konkurensi).
+Gunakan 401 `UNAUTHENTICATED` tanpa sesi, 400 `INVALID_REQUEST` untuk struktur salah dan 409 `INVITE_UNAVAILABLE` yang seragam untuk ID asing, email tidak cocok, terpakai, dicabut, kedaluwarsa atau workspace tidak tersedia. Retry penerimaan yang sudah berhasil mengikuti [aturan replay](#idempotensi-dan-konkurensi).
 
 ### Jurnal dan koreksi
 
@@ -212,7 +212,7 @@ Ikuti [T1–T2](DATABASE.md#transaksi-rpc-dan-konkurensi). Key adalah identitas 
 | Kasus khusus | Perilaku yang harus dipertahankan |
 | --- | --- |
 | `ensure_primary_workspace` | Kunci per pengguna terautentikasi. Dua sesi bersamaan memperoleh ID ruang utama yang sama dan hanya satu membership owner. |
-| Buat dan terima undangan | Retry pembuatan hanya mengembalikan `invite_id, workspace_version`. Jika token hilang, lakukan penerbitan ulang eksplisit dengan key baru. Untuk join, hash token menentukan W. Retry sukses hanya bagi pemakai semula yang masih aktif, tanpa memakai token lagi |
+| Buat dan terima undangan | Pembuatan menghasilkan satu undangan untuk email ternormalisasi dan mencabut undangan pending sebelumnya untuk tujuan sama. Join mencocokkan email sesi terverifikasi setelah lock dan memakai undangan sekali. Retry join tidak mengaktifkan membership ganda |
 | Alih kepemilikan | Periksa O + S sebelum replay. Bila pelaku kehilangan role owner setelah commit, kembalikan `FORBIDDEN` meski key sama. Muat ulang `v_my_workspaces` dan `v_members`. Retry yang masih berhak hanya menerima identitas dan versi awal |
 | Keluar atau mencabut akses sendiri | Tanda sukses pertama terbatas. Setelah akses hilang, retry tidak mengungkap histori. Perbarui daftar workspace dari sesi |
 | Funding | Pengajuan memakai key keluarga. Persetujuan dan pengembalian memakai key pribadi. Sisi lawan mempunyai catatan lokal internal terpisah. Key baru atau workspace tujuan berbeda tidak boleh mencairkan permintaan posted kedua kali |
@@ -233,7 +233,7 @@ Gunakan bentuk [error PostgREST](https://docs.postgrest.org/en/stable/references
 | 422 | `INVALID_PERIOD`, `INVALID_ACCOUNT`, `ACCOUNT_PERIOD_MISMATCH` | Tanggal tanpa periode, kalender overlap, tipe rekening atau status tidak memenuhi syarat, atau rekening bukan milik periode transaksi. Hanya untuk objek yang berhak dilihat |
 | 422 | `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED` | Saldo rekening, dana bebas, sumber transfer, tabungan atau batas historis gagal. Refetch data lokal. Overspend envelope biasa hanya warning |
 | 422 | `UNSUPPORTED_OPERATION` | Varian yang belum memiliki aturan final pada RPC yang sudah diterbitkan. Jangan menyimpan sebagian atau memakai aturan pengganti |
-| 429 | `RATE_LIMITED` | Batasi upaya termasuk token undangan. Hormati waktu tunggu server bila tersedia |
+| 429 | `RATE_LIMITED` | Batasi upaya undangan dan mutasi. Hormati waktu tunggu server bila tersedia |
 | 503 | `RETRYABLE` | Deadlock atau kegagalan serialisasi yang dipastikan rollback. Ulangi seluruh RPC dengan jeda terbatas dan key sama |
 | 5xx atau tanpa respons | `UNKNOWN_OUTCOME` | Timeout, koneksi terputus sesudah kirim atau kegagalan yang tidak dapat diklasifikasi. Untuk mutasi, cek dengan mengulang request dan key identik. Jangan membuat key baru untuk menebak hasil |
 | Lokal | `OFFLINE` | Belum dikirim. Simpan draf terpisah, tanpa transaksi final atau posting otomatis |

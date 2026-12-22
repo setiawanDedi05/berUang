@@ -1,15 +1,15 @@
 # PRD — berUang — Collaborative Finance PWA
-Version 1.2 FINAL — 19 Desember 2026 | berUang | Bahasa Indonesia | IDR
+Version 1.3 FINAL — 22 Desember 2026 | berUang | Bahasa Indonesia | IDR
 
 ## Tujuan
 Aplikasi pribadi dan keluarga untuk mencatat arus kas, mengalokasikan uang aktual ke envelope budget, mengelola utang/piutang/cicilan, target tabungan dan tagihan. Mobile-first, installable PWA, desktop responsive, target biaya Rp0 dalam kuota gratis. Tidak ada integrasi bank atau approval transaksi pada MVP.
 
 ## Workspace dan privasi
-Setiap akun otomatis memperoleh satu ruang keuangan utama saat pertama kali masuk dan dapat mengundang anggota lain. Tidak ada alur buat workspace manual. Owner mengelola nama workspace, anggota dan undangan; anggota aktif dapat mencatat transaksi serta melihat laporan sesuai scope ruang tersebut. Undangan link/kode sekali pakai, kedaluwarsa 24 jam, dapat dicabut dan dibuat ulang. Keluar mencabut akses, histori tetap ada; owner terakhir wajib transfer kepemilikan sebelum keluar. Workspace tetap menjadi scope keamanan internal, tetapi pengguna tidak perlu mengelola banyak workspace utama. Transfer tidak boleh diklasifikasikan sebagai konsumsi. Pengeluaran pribadi dan data di luar ruang keuangan tidak boleh muncul pada laporan ruang ini.
+Setiap akun otomatis memperoleh satu ruang keuangan utama saat pertama kali masuk dan dapat mengundang anggota lain. Tidak ada alur buat workspace manual. Owner mengelola nama workspace, anggota dan undangan; anggota aktif dapat mencatat transaksi serta melihat laporan sesuai scope ruang tersebut. Owner memasukkan email penerima; undangan terkait ke email akun terverifikasi, berlaku 24 jam dan dapat dicabut. Setelah login, penerima melihat undangan tertunda dan harus mengonfirmasi sebelum menjadi anggota. Keluar mencabut akses, histori tetap ada; owner terakhir wajib transfer kepemilikan sebelum keluar. Workspace tetap menjadi scope keamanan internal, tetapi pengguna tidak perlu mengelola banyak workspace utama. Transfer tidak boleh diklasifikasikan sebagai konsumsi. Pengeluaran pribadi dan data di luar ruang keuangan tidak boleh muncul pada laporan ruang ini.
 
 [Keputusan akses workspace](DECISIONS.md) memperjelas tiga batas berikut.
 
-- Setelah login dan validasi undangan, hanya nama workspace yang terlihat sebelum konfirmasi. Pratinjau tidak menandai token sebagai terpakai dan tidak memberi akses ke workspace.
+- Undangan hanya dapat dilihat dan diterima oleh sesi dengan email terverifikasi yang sama dengan alamat tujuan. Daftar undangan hanya memuat nama workspace dan masa berlaku; belum memberi akses sampai penerima mengonfirmasi.
 - Saat kepemilikan dialihkan, anggota aktif yang dipilih menjadi owner utama. Owner utama sebelumnya tetap aktif sebagai anggota biasa. Role owner lain tetap. Keluar adalah tindakan terpisah.
 - Di workspace bersama, hanya owner aktif yang membuat, mengubah atau mengarsipkan rekening, menentukan periode dan mengatur alokasi otomatis. Semua anggota aktif dapat membuat dan mengubah kategori, envelope, tujuan tabungan serta pengingat. Status baca dan preferensi notifikasi hanya untuk diri sendiri.
 

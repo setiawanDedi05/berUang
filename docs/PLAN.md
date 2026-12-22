@@ -72,8 +72,8 @@ Prasyarat [BU-01](#bu-01-masuk-pulihkan-sesi-dan-keluar) · [Workspace](PRD.md#w
 
 Prasyarat [BU-02](#bu-02-siapkan-ruang-keuangan-otomatis) · [Workspace](PRD.md#workspace-dan-privasi) · [RPC akses](SUPABASE_CONTRACTS.md#workspace-dan-undangan) · [Keanggotaan](DATABASE.md#identitas-dan-workspace)
 
-- **Lingkup** — Owner melihat `v_members`, `v_invitations`, menjalankan `create_invite`, `revoke_invite` dan penerima yang sudah login memeriksa `preview_invite` sebelum mengonfirmasi `accept_invite`.
-- **Kriteria** — Hanya workspace bersama menerima undangan. Token muncul sekali, berlaku 24 jam, satu pemakai. Penerbitan ulang mencabut token lama. Anggota ketiga bisa bergabung. [R01](DECISIONS.md#r01) membatasi pratinjau ke nama saja setelah validasi. Pratinjau tidak menghabiskan undangan atau membuka akses. Konfirmasi memerlukan validasi ulang.
+- **Lingkup** — Owner membuat undangan untuk email, melihat `v_members`, mencabut undangan lewat `revoke_invite`; setelah login, penerima melihat undangan cocok lewat `list_pending_invites` lalu mengonfirmasi `accept_invite`.
+- **Kriteria** — Hanya workspace bersama menerima undangan. Email akun terverifikasi harus cocok, undangan berlaku 24 jam dan hanya dapat dipakai sekali. Pengguna tetap menemukan undangan setelah login walau tidak ada konteks URL. Anggota ketiga bisa bergabung. Data sebelum konfirmasi terbatas pada nama workspace dan masa berlaku.
 - **Uji** — Dua pemakai serentak, token dicabut atau kedaluwarsa, batas percobaan, retry pembuatan tanpa token dan join ulang oleh pemakai sah. ACL-10 memeriksa respons persis dan pencabutan setelah pratinjau.
 
 ### BU-04 Alihkan kepemilikan dan cabut akses

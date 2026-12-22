@@ -1,10 +1,10 @@
 # berUang — Keputusan produk dan akses
 
-**R01, R02, K01 dan K02 disetujui pemilik produk pada 19 Desember 2026.** K09 kini diputuskan; K10 dibatalkan pemilik produk. Keduanya memperjelas scope push dan backup. Lihat [K02](#k02) untuk cakupan kas BU-11 serta [K03–K08 dan K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
+**R01, R02, K01 dan K02 disetujui pemilik produk pada 19 Desember 2026.** R01 diperbarui untuk undangan berbasis email pada 22 Desember 2026. K09 kini diputuskan; K10 dibatalkan pemilik produk. Keduanya memperjelas scope push dan backup. Lihat [K02](#k02) untuk cakupan kas BU-11 serta [K03–K08 dan K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
 
 ## R01
 
-**1B · Pratinjau undangan.** Setelah login dan validasi token, penerima dapat mencocokkan **nama workspace saja** sebelum mengonfirmasi. Jumlah dan identitas anggota, tipe, ID serta data lain tetap tertutup. Pratinjau tidak memakai jatah sekali pakai, mengubah keanggotaan atau memberi akses. Saat konfirmasi, server memeriksa ulang token dan workspace lalu mengaktifkan keanggotaan dan memakai token secara atomik. Batas 24 jam, pembatasan percobaan, pencabutan dan penerbitan ulang tetap berlaku.
+**1C · Undangan terikat email.** Owner memasukkan email penerima. Undangan berlaku 24 jam dan dapat dicabut. Sesi dengan email terverifikasi yang sama hanya melihat nama workspace dan masa berlaku; metadata anggota serta data keuangan tetap tertutup. Penerima mengonfirmasi setelah login; server memeriksa kembali email, undangan dan workspace di bawah lock sebelum mengaktifkan membership dan memakai undangan secara atomik. Setelah login, undangan tertunda tetap ditemukan tanpa token atau konteks URL. Email dapat disiapkan melalui aplikasi email perangkat; penerimaan tidak bergantung pada tautan.
 
 ## R02
 
