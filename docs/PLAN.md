@@ -64,8 +64,8 @@ Prasyarat awal proyek · [Arsitektur akses](ARCHITECTURE.md#security) · [Clean 
 
 Prasyarat [BU-01](#bu-01-masuk-pulihkan-sesi-dan-keluar) · [Workspace](PRD.md#workspace-dan-privasi) · [Keanggotaan](DATABASE.md#identitas-dan-workspace) · [RPC akses](SUPABASE_CONTRACTS.md#workspace-dan-undangan)
 
-- **Lingkup** — Saat login pertama tanpa workspace atau undangan tertunda, minta nama ruang keuangan sebelum memanggil `ensure_primary_workspace`. Pembuatan satu ruang utama dan membership owner tetap atomik. Workspace tetap menjadi scope keamanan internal, bukan pilihan banyak ruang utama untuk satu akun.
-- **Kriteria** — Pengguna mengisi nama workspace saat pertama kali masuk; nama yang sudah divalidasi disimpan bersama workspace dan membership owner aktif dalam satu commit. Permintaan bersamaan untuk akun yang sama tetap menghasilkan satu workspace. Pengguna dengan undangan tertunda dapat menerimanya tanpa membuat workspace baru. Ganti ruang di Akun dan kosongkan konten lama sebelum memuat yang baru.
+- **Lingkup** — Saat login pertama tanpa workspace atau undangan tertunda, pengguna dapat membuat workspace dengan nama pilihannya atau memilih bergabung saja. Pilihan bergabung tidak membuat workspace; undangan tertunda tetap bisa diterima. Pembuatan workspace utama dan membership owner tetap atomik.
+- **Kriteria** — Nama workspace yang sudah divalidasi disimpan bersama workspace dan membership owner aktif dalam satu commit. Pilihan bergabung saja bertahan pada perangkat dan menampilkan cara memeriksa undangan serta beralih membuat workspace. Permintaan bersamaan untuk akun yang sama tetap menghasilkan satu workspace. Ganti ruang di Akun dan kosongkan konten lama sebelum memuat yang baru.
 - **Uji** — Buka dua sesi akun yang sama secara bersamaan dan pastikan hanya ada satu ruang utama. Uji gagal saat membuat owner, enumerasi workspace B oleh A dan navigasi seluler/desktop.
 
 ### BU-03 Undang dan gabungkan anggota

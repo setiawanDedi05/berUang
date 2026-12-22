@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Input } from '@/shared';
 
-export function PrimaryWorkspaceSetup({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
+export function PrimaryWorkspaceSetup({ onCreate, onJoinOnly }: { onCreate: (name: string) => Promise<void>; onJoinOnly: () => void }) {
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +54,44 @@ export function PrimaryWorkspaceSetup({ onCreate }: { onCreate: (name: string) =
           >
             {saving ? 'Menyiapkan workspace…' : 'Lanjutkan'}
           </Button>
+          <Button type="button" variant="secondary" fullWidth disabled={saving} onClick={onJoinOnly}>
+            Saya akan bergabung ke workspace orang lain
+          </Button>
         </form>
+      </Card>
+    </main>
+  );
+}
+
+export function JoinOnlyWorkspaceState({ onRefresh, onCreateWorkspace }: { onRefresh: () => Promise<void>; onCreateWorkspace: () => void }) {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshInvites = async () => {
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-8">
+      <Card className="w-full max-w-[480px]">
+        <div className="mb-5 flex flex-col gap-2">
+          <h1 className="text-2xl font-semibold text-[var(--ink)]">Workspace bersama</h1>
+          <p className="text-sm text-[var(--sub)]">
+            Anda bisa menggunakan berUang setelah menerima undangan. Minta owner workspace mengundang email akun ini; undangannya akan muncul di sini.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3">
+          <Button type="button" fullWidth disabled={refreshing} onClick={() => void refreshInvites()}>
+            {refreshing ? 'Memeriksa undangan…' : 'Periksa undangan'}
+          </Button>
+          <Button type="button" variant="secondary" fullWidth onClick={onCreateWorkspace}>
+            Buat workspace sendiri
+          </Button>
+        </div>
       </Card>
     </main>
   );

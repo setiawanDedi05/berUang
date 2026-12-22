@@ -6,7 +6,7 @@ import { Button } from '@/shared';
 import type { PendingWorkspaceInvite, Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
 import { clearEncryptedOfflineWorkspace, clearOfflineWorkspace, listEncryptedOfflineRecords, putEncryptedOfflineRecord } from '@/core';
-import { PrimaryWorkspaceSetup } from './primary-workspace-setup';
+import { JoinOnlyWorkspaceState, PrimaryWorkspaceSetup } from './primary-workspace-setup';
 
 interface WorkspaceContextValue {
   workspaces: Workspace[];
@@ -30,6 +30,7 @@ interface WorkspaceContextValue {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const ACTIVE_KEY = 'beruang:active-workspace';
+const JOIN_ONLY_KEY = 'beruang:join-only-workspace';
 
 function canUseCachedWorkspaces(cause: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
@@ -45,7 +46,20 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
   const [membersLoading, setMembersLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [joinOnlyPreference, setJoinOnlyPreference] = useState<{ userId: string; enabled: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) {
+      setJoinOnlyPreference(null);
+      return;
+    }
+    try {
+      setJoinOnlyPreference({ userId, enabled: window.localStorage.getItem(`${JOIN_ONLY_KEY}:${userId}`) === 'true' });
+    } catch {
+      setJoinOnlyPreference({ userId, enabled: false });
+    }
+  }, [userId]);
 
   const reload = useCallback(async () => {
     if (!enabled) {
@@ -178,12 +192,25 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
     });
   }, [activeId, error, loading, members, membersLoading, pendingInvites, reload, service, workspaces]);
 
-  const needsPrimaryWorkspace = enabled && !error && workspaces.length === 0 && pendingInvites.length === 0 && (creatingWorkspace || !loading);
-  const preparingFirstWorkspace = enabled && loading && workspaces.length === 0 && pendingInvites.length === 0 && !creatingWorkspace;
+  const joinOnly = joinOnlyPreference?.userId === userId && joinOnlyPreference.enabled;
+  const chooseJoinOnly = () => {
+    if (!userId) return;
+    try { window.localStorage.setItem(`${JOIN_ONLY_KEY}:${userId}`, 'true'); } catch { /* Keep the choice for this session. */ }
+    setJoinOnlyPreference({ userId, enabled: true });
+  };
+  const chooseCreateWorkspace = () => {
+    if (userId) {
+      try { window.localStorage.removeItem(`${JOIN_ONLY_KEY}:${userId}`); } catch { /* Continue for this session. */ }
+      setJoinOnlyPreference({ userId, enabled: false });
+    }
+  };
+  const showJoinOnly = enabled && !error && workspaces.length === 0 && (joinOnly || pendingInvites.length > 0);
+  const needsPrimaryWorkspace = enabled && !error && workspaces.length === 0 && pendingInvites.length === 0 && !joinOnly && (creatingWorkspace || !loading);
+  const preparingFirstWorkspace = enabled && loading && workspaces.length === 0 && pendingInvites.length === 0 && !joinOnly && !creatingWorkspace;
   const failedToLoadFirstWorkspace = enabled && !loading && Boolean(error) && workspaces.length === 0 && pendingInvites.length === 0;
   return (
     <WorkspaceContext.Provider value={value}>
-      {needsPrimaryWorkspace ? <PrimaryWorkspaceSetup onCreate={value.createPrimaryWorkspace} /> : preparingFirstWorkspace ? (
+      {showJoinOnly ? <JoinOnlyWorkspaceState onRefresh={reload} onCreateWorkspace={chooseCreateWorkspace} /> : needsPrimaryWorkspace ? <PrimaryWorkspaceSetup onCreate={value.createPrimaryWorkspace} onJoinOnly={chooseJoinOnly} /> : preparingFirstWorkspace ? (
         <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-8">
           <p role="status" aria-live="polite" className="text-sm text-[var(--sub)]">Memeriksa workspace…</p>
         </main>
