@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { sanitizeNextPath } from '../domain/rules';
 import { useAuth } from './auth-context';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -10,9 +11,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.replace('/login/');
+      const destination = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/login/?next=${encodeURIComponent(destination)}`);
     } else if (status === 'expired') {
-      router.replace('/login/?reason=expired');
+      const destination = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/login/?reason=expired&next=${encodeURIComponent(destination)}`);
     } else if (status === 'recovery') {
       router.replace('/reset/?mode=recovery');
     }
@@ -47,7 +50,8 @@ export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace('/');
+      const nextPath = sanitizeNextPath(new URLSearchParams(window.location.search).get('next'));
+      router.replace(nextPath);
     }
   }, [router, status]);
 

@@ -1,13 +1,13 @@
-import type { Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
+import type { PendingWorkspaceInvite, Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceRepository } from '../domain/ports';
 
 export interface WorkspaceService {
   list(): Promise<Workspace[]>;
   renameWorkspace(workspaceId: string, name: string): Promise<void>;
-  createInvite(workspaceId: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
+  createInvite(workspaceId: string, email: string, replaceInviteId?: string): Promise<WorkspaceInvite>;
   revokeInvite(inviteId: string): Promise<void>;
-  previewInvite(token: string): Promise<string>;
-  acceptInvite(token: string): Promise<Workspace>;
+  listPendingInvites(): Promise<PendingWorkspaceInvite[]>;
+  acceptInvite(inviteId: string): Promise<Workspace>;
   listMembers(workspaceId: string): Promise<WorkspaceMember[]>;
   transferOwnership(workspaceId: string, newOwnerId: string): Promise<void>;
   revokeMember(workspaceId: string, memberId: string): Promise<void>;
@@ -19,10 +19,10 @@ export function createWorkspaceService(repository: WorkspaceRepository): Workspa
   return {
     list: () => repository.list(),
     renameWorkspace: (workspaceId, name) => repository.renameWorkspace(workspaceId, name),
-    createInvite: (workspaceId, replaceInviteId) => repository.createInvite(workspaceId, replaceInviteId),
+    createInvite: (workspaceId, email, replaceInviteId) => repository.createInvite(workspaceId, email, replaceInviteId),
     revokeInvite: (inviteId) => repository.revokeInvite(inviteId),
-    previewInvite: (token) => repository.previewInvite(token),
-    acceptInvite: (token) => repository.acceptInvite(token),
+    listPendingInvites: () => repository.listPendingInvites(),
+    acceptInvite: (inviteId) => repository.acceptInvite(inviteId),
     listMembers: (workspaceId) => repository.listMembers(workspaceId),
     transferOwnership: (workspaceId, newOwnerId) => repository.transferOwnership(workspaceId, newOwnerId),
     revokeMember: (workspaceId, memberId) => repository.revokeMember(workspaceId, memberId),

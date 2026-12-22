@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WorkspaceRepository } from '../domain/ports';
-import type { Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
+import type { PendingWorkspaceInvite, Workspace, WorkspaceInvite, WorkspaceMember } from '../domain/entities';
 
 function mapWorkspace(row: Record<string, unknown>): Workspace {
   return {
@@ -42,11 +42,11 @@ export function createSupabaseWorkspaceRepository(
       const { error } = await client.rpc('rename_workspace', { p_request: { workspace_id: workspaceId, name, workspace_version: Number(data.workspace_version) } });
       if (error) throw error;
     },
-    async createInvite(workspaceId, replaceInviteId): Promise<WorkspaceInvite> {
+    async createInvite(workspaceId, email, replaceInviteId): Promise<WorkspaceInvite> {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
-      const { data, error } = await client.rpc('create_invite', { p_request: { workspace_id: workspaceId, replace_invite_id: replaceInviteId } });
+      const { data, error } = await client.rpc('create_invite', { p_request: { workspace_id: workspaceId, email, replace_invite_id: replaceInviteId } });
       if (error) throw error; const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
-      return { id: String(row.invite_id), token: String(row.token), expiresAt: String(row.expires_at) };
+      return { id: String(row.invite_id), email: String(row.invited_email), expiresAt: String(row.expires_at) };
     },
     async revokeInvite(inviteId) {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
@@ -63,15 +63,15 @@ export function createSupabaseWorkspaceRepository(
     async revokeMember(workspaceId, memberId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('revoke_member', { p_request: { workspace_id: workspaceId, member_id: memberId } }); if (error) throw error; },
     async leaveWorkspace(workspaceId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('leave_workspace', { p_request: { workspace_id: workspaceId } }); if (error) throw error; },
     async archiveWorkspace(workspaceId) { const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.'); const { error } = await client.rpc('archive_workspace', { p_request: { workspace_id: workspaceId, confirmed: true } }); if (error) throw error; },
-    async previewInvite(token) {
+    async listPendingInvites(): Promise<PendingWorkspaceInvite[]> {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
-      const { data, error } = await client.rpc('preview_invite', { p_request: { token } });
-      if (error) throw error; const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
-      if (!row?.workspace_name) throw new Error('Undangan tidak tersedia.'); return String(row.workspace_name);
+      const { data, error } = await client.rpc('list_pending_invites');
+      if (error) throw error;
+      return (data ?? []).map((row: Record<string, unknown>) => ({ id: String(row.invite_id), workspaceName: String(row.workspace_name), expiresAt: String(row.expires_at) }));
     },
-    async acceptInvite(token) {
+    async acceptInvite(inviteId) {
       const client = getClient(); if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
-      const { data, error } = await client.rpc('accept_invite', { p_request: { token } });
+      const { data, error } = await client.rpc('accept_invite', { p_request: { invite_id: inviteId } });
       if (error) throw error; await new Promise((resolve) => setTimeout(resolve, 0));
       const rows = await this.list(); const row = rows.find((item) => item.id === String((Array.isArray(data) ? data[0] : data)?.workspace_id));
       if (!row) throw new Error('Workspace berhasil dimasuki, tetapi belum dapat dimuat.'); return row;

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Workspace, WorkspaceMember } from '../domain/entities';
+import type { PendingWorkspaceInvite, Workspace, WorkspaceMember } from '../domain/entities';
 import type { WorkspaceService } from '../application/workspace-service';
 import { clearEncryptedOfflineWorkspace, clearOfflineWorkspace, listEncryptedOfflineRecords, putEncryptedOfflineRecord } from '@/core';
 
@@ -19,10 +19,9 @@ interface WorkspaceContextValue {
   revokeMember: (userId: string) => Promise<void>;
   leaveWorkspace: () => Promise<void>;
   archiveWorkspace: () => Promise<void>;
-  createInvite: () => Promise<string>;
-  replaceInvite: () => Promise<string>;
-  previewInvite: (token: string) => Promise<string>;
-  acceptInvite: (token: string) => Promise<Workspace>;
+  createInvite: (email: string) => Promise<void>;
+  pendingInvites: PendingWorkspaceInvite[];
+  acceptInvite: (inviteId: string) => Promise<Workspace>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -37,7 +36,7 @@ function canUseCachedWorkspaces(cause: unknown): boolean {
 export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionKey, children }: { service: WorkspaceService; enabled: boolean; userId: string | null; offlineEncryptionKey: CryptoKey | null; children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [inviteId, setInviteId] = useState<string | null>(null);
+  const [pendingInvites, setPendingInvites] = useState<PendingWorkspaceInvite[]>([]);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -55,6 +54,8 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
     setLoading(true);
     try {
       const next = await service.list();
+      const nextInvites = await service.listPendingInvites();
+      setPendingInvites(nextInvites);
       const cachedRecord = userId && offlineEncryptionKey
         ? (await listEncryptedOfflineRecords<Workspace[]>(userId, '_account', 'workspace-list', offlineEncryptionKey)).find((record) => record.id === 'list')
         : undefined;
@@ -115,6 +116,7 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
         setWorkspaces([]);
         setActiveId(null);
         setMembers([]);
+        setPendingInvites([]);
         setMembersLoading(false);
         setError(cause instanceof Error ? cause.message : 'Gagal memuat workspace.');
       }
@@ -144,14 +146,54 @@ export function WorkspaceProvider({ service, enabled, userId, offlineEncryptionK
       setMembersLoading(true);
       try { setMembers(await service.listMembers(id)); } catch { setMembers([]); } finally { setMembersLoading(false); }
     },
-    async createInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id); setInviteId(invite.id); return invite.token; },
-    async replaceInvite() { if (!active) throw new Error('Pilih workspace dahulu.'); const invite = await service.createInvite(active.id, inviteId ?? undefined); setInviteId(invite.id); return invite.token; },
-    previewInvite: (token) => service.previewInvite(token),
-    async acceptInvite(token) { const joined = await service.acceptInvite(token); setWorkspaces((current) => [...current.filter((item) => item.id !== joined.id), joined]); setActiveId(joined.id); window.localStorage.setItem(ACTIVE_KEY, joined.id); return joined; },
+    async createInvite(email) {
+      if (!active) throw new Error('Pilih workspace dahulu.');
+      await service.createInvite(active.id, email);
+    },
+    pendingInvites,
+    async acceptInvite(inviteId) {
+      const joined = await service.acceptInvite(inviteId);
+      setPendingInvites((current) => current.filter((invite) => invite.id !== inviteId));
+      setWorkspaces((current) => [...current.filter((item) => item.id !== joined.id), joined]);
+      setActiveId(joined.id);
+      window.localStorage.setItem(ACTIVE_KEY, joined.id);
+      return joined;
+    },
     });
-  }, [activeId, error, inviteId, loading, members, membersLoading, reload, service, workspaces]);
+  }, [activeId, error, loading, members, membersLoading, pendingInvites, reload, service, workspaces]);
 
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider value={value}>{children}<PendingInviteNotice /></WorkspaceContext.Provider>;
+}
+
+function PendingInviteNotice() {
+  const { pendingInvites, acceptInvite } = useWorkspace();
+  const [workingId, setWorkingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!pendingInvites.length) return null;
+  return (
+    <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[560px] rounded-xl border bg-background p-4 shadow-lg" aria-label="Undangan workspace">
+      <h2 className="font-semibold">Undangan workspace menunggu Anda</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Login dengan alamat email yang menerima undangan untuk bergabung.</p>
+      {pendingInvites.map((invite) => (
+        <div key={invite.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+          <span className="font-medium">{invite.workspaceName}</span>
+          <button
+            type="button"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            disabled={workingId !== null}
+            onClick={() => {
+              setWorkingId(invite.id);
+              setError(null);
+              void acceptInvite(invite.id).catch(() => setError('Undangan tidak tersedia, kedaluwarsa, atau sudah dipakai.')).finally(() => setWorkingId(null));
+            }}
+          >
+            {workingId === invite.id ? 'Bergabung...' : 'Terima undangan'}
+          </button>
+        </div>
+      ))}
+      {error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
+    </aside>
+  );
 }
 
 export function useWorkspace(): WorkspaceContextValue {

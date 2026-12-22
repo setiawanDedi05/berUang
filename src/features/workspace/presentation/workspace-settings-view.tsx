@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CalendarDays, Copy, LogOut, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, LogOut, Plus, Trash2, Users } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { createPeriodService, type Period } from '@/features/period';
@@ -18,6 +18,8 @@ function localDate(timezone: string): string {
 function humanize(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause ?? '');
   if (message.includes('FORBIDDEN')) return 'Anda tidak memiliki izin untuk melakukan aksi ini.';
+  if (message.includes('INVALID_REQUEST')) return 'Masukkan alamat email penerima yang valid.';
+  if (message.includes('INVITE_SELF')) return 'Gunakan email anggota lain untuk undangan.';
   if (message.includes('STALE_VERSION')) return 'Workspace sudah berubah. Muat ulang lalu coba lagi.';
   if (message.includes('PERIOD_IN_USE')) return 'Periode ini sudah memiliki transaksi atau alokasi budget, jadi tidak dapat dihapus.';
   if (message.includes('PERIOD_NOT_FUTURE')) return 'Hanya periode mendatang yang dapat dihapus.';
@@ -36,7 +38,6 @@ export function WorkspaceSettingsView() {
     members,
     membersLoading,
     createInvite,
-    replaceInvite,
     leaveWorkspace,
     renameWorkspace,
   } = useWorkspace();
@@ -51,7 +52,8 @@ export function WorkspaceSettingsView() {
   const [periodSaving, setPeriodSaving] = useState(false);
   const [periodDeleteSaving, setPeriodDeleteSaving] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteMailto, setInviteMailto] = useState<string | null>(null);
   const [inviteSaving, setInviteSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'leave' | null>(null);
   const [actionSaving, setActionSaving] = useState(false);
@@ -111,29 +113,21 @@ export function WorkspaceSettingsView() {
   const visiblePeriods = periods.slice((periodPage - 1) * periodPageSize, periodPage * periodPageSize);
   const canManage = Boolean(active && active.role === 'owner' && !active.archivedAt);
 
-  async function createInviteLink(replace = false) {
+  async function sendInviteEmail() {
+    const email = inviteEmail.trim().toLowerCase();
+    if (!email || inviteSaving) return;
     setInviteSaving(true);
     try {
-      const token = replace ? await replaceInvite() : await createInvite();
-      setInviteLink(`${window.location.origin}/join/?token=${encodeURIComponent(token)}`);
-      setInviteDialogOpen(true);
-      setSuccess(replace ? 'Tautan undangan dibuat ulang' : 'Tautan undangan dibuat');
+      await createInvite(email);
+      const subject = 'Undangan bergabung ke workspace berUang';
+      const body = `Kamu diundang untuk bergabung ke workspace berUang${active?.name ? ` “${active.name}”` : ''}.\n\nBuka ${window.location.origin}, lalu masuk dengan Google menggunakan alamat email ini. Undangan akan muncul setelah kamu masuk.\n\nUndangan berlaku selama 24 jam.`;
+      setInviteMailto(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+      setSuccess('Undangan dibuat. Buka draf email untuk mengirim pemberitahuan kepada penerima.');
       setError(null);
     } catch (cause) {
-      setError(humanize(cause, 'Tautan undangan gagal dibuat.'));
+      setError(humanize(cause, 'Undangan email gagal dibuat.'));
     } finally {
       setInviteSaving(false);
-    }
-  }
-
-  async function copyInviteLink() {
-    if (!inviteLink) return;
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      setSuccess('Tautan disalin');
-      setError(null);
-    } catch {
-      setError('Tautan tidak dapat disalin. Salin manual dari teks yang tampil.');
     }
   }
 
@@ -266,7 +260,7 @@ export function WorkspaceSettingsView() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2"><Users className="h-5 w-5" aria-hidden="true" /><h2 className="text-lg font-semibold">Anggota workspace</h2></div>
-              {canManage ? <Button type="button" size="sm" disabled={inviteSaving} onClick={() => void createInviteLink()}>{inviteSaving ? 'Membuat...' : 'Buat tautan undangan'}</Button> : null}
+              {canManage ? <Button type="button" size="sm" disabled={inviteSaving} onClick={() => setInviteDialogOpen(true)}>Undang via email</Button> : null}
             </div>
             {membersLoading ? <div className="mt-3"><LoadingState label="Memuat anggota..." /></div> : (
               <div className="mt-3 divide-y">
@@ -301,9 +295,17 @@ export function WorkspaceSettingsView() {
         {periodDeleteTarget ? <div className="flex flex-col gap-4"><p className="text-sm text-muted-foreground">Periode {formatDisplayDateRange(periodDeleteTarget.startDate, periodDeleteTarget.endDate)} akan dihapus beserta setup dompet kosong yang disalin untuk periode ini. Periode yang sudah memiliki transaksi atau alokasi budget tidak dapat dihapus.</p><div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={periodDeleteSaving} onClick={() => setPeriodDeleteTarget(null)}>Batal</Button><Button type="button" variant="destructive" disabled={periodDeleteSaving} onClick={() => void deleteFuturePeriod()}>{periodDeleteSaving ? 'Menghapus...' : 'Hapus periode'}</Button></div></div> : null}
       </Dialog>
 
-      <Dialog open={inviteDialogOpen} onClose={() => setInviteDialogOpen(false)} title="Tautan undangan">
-        {inviteLink ? <p className="break-all rounded-lg bg-muted/50 p-3 text-sm">{inviteLink}</p> : null}
-        <div className="mt-4 flex flex-col gap-2"><Button type="button" onClick={() => void copyInviteLink()}><Copy className="h-4 w-4" aria-hidden="true" />Salin tautan</Button><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => void createInviteLink(true)}>{inviteSaving ? 'Membuat ulang...' : 'Buat ulang tautan'}</Button></div>
+      <Dialog open={inviteDialogOpen} onClose={() => { if (!inviteSaving) { setInviteDialogOpen(false); setInviteMailto(null); } }} title={inviteMailto ? 'Undangan siap dikirim' : 'Undang lewat email'}>
+        {inviteMailto ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">Undangan untuk {inviteEmail.trim().toLowerCase()} sudah aktif selama 24 jam. Kirim draf email agar penerima tahu untuk masuk dengan Google memakai alamat email tersebut.</p>
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => { setInviteDialogOpen(false); setInviteMailto(null); setInviteEmail(''); }}>Selesai</Button><Button type="button" onClick={() => { window.location.href = inviteMailto; }}>Buka aplikasi email</Button></div>
+          </div>
+        ) : <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">Undangan akan terikat ke email ini. Penerima perlu masuk dengan Google memakai email yang sama, lalu menerima undangan di berUang.</p>
+          <Input label="Email penerima" type="email" autoComplete="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="nama@example.com" required />
+          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={inviteSaving} onClick={() => setInviteDialogOpen(false)}>Batal</Button><Button type="button" disabled={!inviteEmail.trim() || inviteSaving} onClick={() => void sendInviteEmail()}>{inviteSaving ? 'Menyiapkan...' : 'Buat email undangan'}</Button></div>
+        </div>}
       </Dialog>
 
       <Dialog open={confirmAction !== null} onClose={() => { if (!actionSaving) setConfirmAction(null); }} title="Keluar workspace?">

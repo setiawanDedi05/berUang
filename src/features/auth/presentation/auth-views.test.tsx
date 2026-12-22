@@ -10,6 +10,7 @@ import { LoginView } from './login-view';
 import { RegisterView } from './register-view';
 import { ResetView } from './reset-view';
 import { SettingsView } from './settings-view';
+import { RequireAuth, RedirectIfAuthenticated } from './auth-guard';
 import { createSupabaseWorkspaceService, WorkspaceProvider } from '@/features/workspace';
 import { getSupabaseBrowserClient } from '@/core';
 import { AppLockProvider, PwaProvider } from '@/features/pwa';
@@ -99,6 +100,27 @@ describe('BU-01 auth UI views', () => {
     expect(screen.getByRole('button', { name: 'Lanjutkan dengan Google' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Kata sandi')).not.toBeInTheDocument();
+  });
+
+  it('preserves the requested route through login and restores it after Google auth', async () => {
+    window.history.replaceState({}, '', '/join/?from=email');
+    const unauthenticated = createStubAuthService();
+    renderWithProviders(unauthenticated, <RequireAuth><div>Protected page</div></RequireAuth>);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login/?next=%2Fjoin%2F%3Ffrom%3Demail'));
+
+    mockReplace.mockReset();
+    window.history.replaceState({}, '', '/login/?next=%2Fjoin%2F%3Ffrom%3Demail');
+    mockSearchParams = new URLSearchParams('next=%2Fjoin%2F%3Ffrom%3Demail');
+    const authenticated = createStubAuthService({
+      restoreSession: vi.fn(async () => ({
+        status: 'authenticated' as const,
+        session: { user: { id: 'user-a', email: 'a@example.test' }, accessTokenExpiresAt: null, isRecovery: false },
+        profile: { id: 'user-a', displayName: 'Raka' },
+      })),
+    });
+    renderWithProviders(authenticated, <RedirectIfAuthenticated><div>Login page</div></RedirectIfAuthenticated>);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/join/?from=email'));
+    window.history.replaceState({}, '', '/');
   });
 
   it('offers Google signup without email credentials', () => {

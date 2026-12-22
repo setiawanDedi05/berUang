@@ -8,7 +8,7 @@ export function createSupabaseWorkspaceService(
   return createWorkspaceService(createSupabaseWorkspaceRepository(getClient));
 }
 
-export type { Workspace, WorkspaceType, WorkspaceMember } from './domain/entities';
+export type { Workspace, WorkspaceType, WorkspaceMember, PendingWorkspaceInvite } from './domain/entities';
 export type { WorkspaceService } from './application/workspace-service';
 export { WorkspaceProvider, useWorkspace } from './presentation/workspace-context';
 export { WorkspaceSettingsView } from './presentation/workspace-settings-view';
