@@ -137,39 +137,51 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     if (budgetWarning) warnings.push(budgetWarning);
   };
 
-  const parseUnknown = (segment: string) => {
-    const unknown = segment.match(/\bdari\s+(?:budget\s+)?([^,.!?;]+)\s*$/i);
-    if (!unknown || unknown.index === undefined) return false;
-    addItem(segment.slice(0, unknown.index), null, unknown[1]!.trim());
-    return true;
+  const parseSegment = (segment: string, finalBudget: Pick<Budget, 'id' | 'name'> | null = null) => {
+    let cursor = 0;
+    const unknownPattern = /\bdari\s+(?:budget\s+)?([^\s,.!?;]+)/giu;
+    const unknownMatches = [...segment.matchAll(unknownPattern)];
+    if (!finalBudget && unknownMatches.length === 1) {
+      const unknown = unknownMatches[0]!;
+      const afterName = segment.slice((unknown.index ?? 0) + unknown[0].length).trim();
+      const unknownBudget = [unknown[1]!.trim(), afterName].filter(Boolean).join(' ');
+      addItem(segment.slice(0, unknown.index), null, unknownBudget);
+      return;
+    }
+    unknownPattern.lastIndex = 0;
+    let unknown: RegExpExecArray | null;
+    while ((unknown = unknownPattern.exec(segment)) !== null) {
+      addItem(segment.slice(cursor, unknown.index), null, unknown[1]!.trim());
+      cursor = unknownPattern.lastIndex;
+    }
+    const tail = segment.slice(cursor).trim();
+    if (finalBudget) {
+      if (tail) addItem(tail, finalBudget);
+    } else if (tail) {
+      addItem(tail, null);
+      const warning = `Budget untuk item “${items.at(-1)?.label ?? tail}” tidak disebut; item akan dicatat tanpa budget.`;
+      warnings.push(warning);
+      const lastItem = items.at(-1);
+      if (lastItem) lastItem.budgetWarning = warning;
+    }
   };
 
   const clauses = text.split(/[;,!?]+/).map((clause) => clause.trim()).filter(Boolean);
   if (!clauses.length) errors.push('Ucapkan minimal satu nama barang, nominal, dan budget.');
   for (const clause of clauses) {
     let cursor = 0;
-    let foundKnownBudget = false;
     if (pattern) {
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(clause)) !== null) {
-        foundKnownBudget = true;
         const segment = clause.slice(cursor, match.index).replace(/[,.!?;\s]+$/, '').trim();
         const budget = names.find((item) => item.name.toLocaleLowerCase('id-ID') === match![1]!.toLocaleLowerCase('id-ID')) ?? null;
-        addItem(segment, budget);
+        parseSegment(segment, budget);
         cursor = pattern.lastIndex;
       }
     }
     const leftover = clause.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
-    if (leftover && !parseUnknown(leftover)) {
-      addItem(leftover, null);
-      const warning = foundKnownBudget
-        ? `Item “${leftover}” tidak menyebut budget dan akan dicatat tanpa budget.`
-        : 'Budget tidak disebut atau tidak dikenal; item akan dicatat tanpa budget.';
-      warnings.push(warning);
-      const lastItem = items.at(-1);
-      if (lastItem && !lastItem.budgetId) lastItem.budgetWarning = warning;
-    }
+    if (leftover) parseSegment(leftover);
   }
   if (!items.length && !warnings.length && !errors.length) errors.push('Ucapkan minimal satu nama barang dan nominal.');
   if (items.length > 50) return { items: [], errors: ['Maksimal 50 item per transaksi suara.'], warnings: [] };

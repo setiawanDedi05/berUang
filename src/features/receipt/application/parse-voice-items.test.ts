@@ -76,7 +76,7 @@ describe('parseSpokenItems', () => {
       errors: [],
       warnings: [
         'Budget “Makan” tidak ditemukan. Item ini akan dicatat tanpa budget.',
-        'Budget tidak disebut atau tidak dikenal; item akan dicatat tanpa budget.',
+        'Budget untuk item “Produk B” tidak disebut; item akan dicatat tanpa budget.',
       ],
     });
   });
@@ -93,6 +93,21 @@ describe('parseSpokenItems', () => {
       ],
       errors: [],
       warnings: ['Budget “Tidak Ada” tidak ditemukan. Item ini akan dicatat tanpa budget.'],
+    });
+  });
+
+  it('does not attach a following product name to an item with an unknown budget', () => {
+    expect(parseSpokenItems(
+      'Produk satu 5000 dari Makan Produk dua 10000 dari budget salah Produk tiga 5000 dari Makan',
+      budgets,
+    )).toMatchObject({
+      items: [
+        { label: 'Produk satu', amount: '5000', budgetId: 'food' },
+        { label: 'Produk dua', amount: '10000', budgetId: null },
+        { label: 'Produk tiga', amount: '5000', budgetId: 'food' },
+      ],
+      errors: [],
+      warnings: ['Budget “salah” tidak ditemukan. Item ini akan dicatat tanpa budget.'],
     });
   });
 });
