@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Mic, MicOff, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Mic, MicOff, Plus, Send, Trash2 } from 'lucide-react';
 import { Alert, AppShell, Button, Card, DatePicker, Input, LoadingState, Select, Toast } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
@@ -49,7 +49,8 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(currentDate());
   const [items, setItems] = useState<VoiceItemDraft[]>([]);
-  const [pendingVoice, setPendingVoice] = useState<{ id: string; text: string }[]>([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [pendingMessages, setPendingMessages] = useState<{ id: string; text: string }[]>([]);
   const [conversation, setConversation] = useState<{ role: 'assistant' | 'user'; text: string }[]>([
     { role: 'assistant', text: 'Sebut satu atau beberapa barang dalam satu rekaman. Ulangi pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan. Contoh: “indomie goreng sepuluh ribu dari makan, minyak goreng dua puluh ribu dari dapur”.' },
   ]);
@@ -133,9 +134,9 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
         onTranscript: (text) => {
           setConversation((messages) => [...messages, { role: 'user', text: text.trim() }]);
           if (!periodReady) {
-            setPendingVoice((messages) => [...messages, { id: crypto.randomUUID(), text }]);
-            setConversation((messages) => [...messages, { role: 'assistant', text: 'Pesan suara tetap terlihat di percakapan. Atur periode aktif dan budget, lalu proses pesan ini.' }]);
-            setSpeechStatus('Ucapan dikenali dan ditampilkan di percakapan. Pesan bisa diproses setelah periode dan budget tersedia.');
+            setPendingMessages((messages) => [...messages, { id: crypto.randomUUID(), text }]);
+            setConversation((messages) => [...messages, { role: 'assistant', text: 'Pesan tetap terlihat di percakapan. Atur periode aktif, lalu proses pesan ini.' }]);
+            setSpeechStatus('Ucapan dikenali dan ditampilkan di percakapan. Pesan bisa diproses setelah periode aktif tersedia.');
             return;
           }
           processUtterance(text, true, false);
@@ -152,6 +153,19 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
       setSpeechStatus('');
       setSpeechError(cause instanceof Error ? cause.message : 'Suara lokal tidak tersedia. Coba peramban dengan dukungan pengenalan suara lokal.');
     }
+  }
+
+  function sendChatMessage() {
+    const text = chatDraft.trim();
+    if (!text || retryPending) return;
+    setChatDraft('');
+    if (!periodReady) {
+      setConversation((messages) => [...messages, { role: 'user', text }]);
+      setPendingMessages((messages) => [...messages, { id: crypto.randomUUID(), text }]);
+      setConversation((messages) => [...messages, { role: 'assistant', text: 'Pesan tetap terlihat di percakapan. Atur periode aktif, lalu proses pesan ini.' }]);
+      return;
+    }
+    processUtterance(text, false);
   }
 
   async function saveTransaction() {
@@ -206,19 +220,35 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
                 {message.text}
               </div>
             ))}
-            {pendingVoice.map((message) => (
+            {pendingMessages.map((message) => (
               <div key={message.id} className="flex flex-col gap-2 self-start rounded-xl border bg-card p-3">
                 {periodReady ? (
                   <Button type="button" size="sm" disabled={retryPending} onClick={() => {
-                    setPendingVoice((current) => current.filter((candidate) => candidate.id !== message.id));
+                    setPendingMessages((current) => current.filter((candidate) => candidate.id !== message.id));
                     processUtterance(message.text, false, false);
-                  }}>Proses pesan suara</Button>
-                ) : <p className="text-xs text-muted-foreground">Menunggu periode aktif dan budget agar pesan bisa dipetakan.</p>}
+                  }}>Proses pesan</Button>
+                ) : <p className="text-xs text-muted-foreground">Menunggu periode aktif agar pesan bisa dipetakan.</p>}
               </div>
             ))}
             {speechStatus ? <p className="text-xs text-muted-foreground" aria-live="polite">{speechStatus}</p> : null}
-            <div className="mt-2 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center">
-              <p className="flex-1 text-xs text-muted-foreground">{listening ? 'Merekam... tekan mikrofon lagi untuk mengakhiri.' : 'Dalam satu rekaman, sebut nama barang, nominal, dan budget setiap barang. Audio diproses di perangkat dan tidak disimpan.'}</p>
+            <div className="mt-2 flex items-end gap-2 border-t pt-3">
+              <textarea
+                aria-label="Tulis item transaksi"
+                value={chatDraft}
+                disabled={retryPending}
+                onChange={(event) => setChatDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    sendChatMessage();
+                  }
+                }}
+                placeholder="produk a - 5000 - makan"
+                rows={1}
+                className="field-control min-h-11 min-w-0 flex-1 resize-y"
+              />
+              {chatDraft.trim() ? <Button type="button" size="icon" aria-label="Kirim pesan" title="Kirim pesan" disabled={retryPending} onClick={sendChatMessage}><Send aria-hidden="true" /></Button> : null}
+              {listening ? <span className="sr-only" aria-live="polite">Merekam... tekan mikrofon lagi untuk mengakhiri.</span> : null}
               <Button
                 type="button"
                 size="icon"

@@ -166,9 +166,24 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     }
   };
 
-  const clauses = text.split(/[;,!?]+/).map((clause) => clause.trim()).filter(Boolean);
+  const clauses = text.split(/[\n;,!?]+/).map((clause) => clause.trim()).filter(Boolean);
   if (!clauses.length) errors.push('Ucapkan minimal satu nama barang, nominal, dan budget.');
   for (const clause of clauses) {
+    const chatLine = clause.match(/^\s*(.+?)\s+-\s*(.*?)\s+-\s*(.*?)\s*$/);
+    if (chatLine) {
+      const label = chatLine[1]!.trim();
+      const amountText = chatLine[2]!.trim();
+      const budgetName = chatLine[3]!.trim();
+      const budget = names.find((item) => item.name.toLocaleLowerCase('id-ID') === budgetName.toLocaleLowerCase('id-ID')) ?? null;
+      addItem(`${label} ${amountText}`, budget, budgetName && !budget ? budgetName : undefined);
+      if (!budgetName) {
+        const warning = `Budget untuk item “${label}” tidak disebut; item akan dicatat tanpa budget.`;
+        warnings.push(warning);
+        const lastItem = items.at(-1);
+        if (lastItem) lastItem.budgetWarning = warning;
+      }
+      continue;
+    }
     let cursor = 0;
     if (pattern) {
       pattern.lastIndex = 0;

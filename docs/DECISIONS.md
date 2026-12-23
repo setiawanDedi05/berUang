@@ -67,3 +67,5 @@ Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.m
 **Klarifikasi BU-28, 23 Desember 2026** — Jika nama budget dalam pesan suara tidak ditemukan, pertahankan produk dan nominal, biarkan budget kosong, dan beri tahu pengguna. Item tanpa budget tersebut tetap dapat disimpan dalam transaksi; split tanpa kategori maupun budget hanya diizinkan lewat RPC suara terkonfirmasi. Transaksi manual tetap mengikuti aturan semula.
 
 **Klarifikasi BU-28, 23 Desember 2026** — Jika nominal satu produk tidak terdengar, tampilkan Rp0 dengan peringatan dan pertahankan produk lain yang berhasil dibaca. Nominal Rp0 harus dikoreksi sebelum posting karena nominal nol tidak membentuk baris jurnal yang valid.
+
+**Klarifikasi BU-28, 24 Desember 2026** — Selain voice note, composer chat menerima teks dengan format “nama barang - nominal - nama budget”. Teks dan suara memakai pemetaan item, peringatan, review dan konfirmasi transaksi yang sama; mikrofon tetap tersedia di kanan composer.

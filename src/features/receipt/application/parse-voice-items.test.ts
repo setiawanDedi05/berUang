@@ -110,4 +110,16 @@ describe('parseSpokenItems', () => {
       warnings: ['Budget “salah” tidak ditemukan. Item ini akan dicatat tanpa budget.'],
     });
   });
+
+  it('parses chat lines in product, amount and budget hyphen format', () => {
+    expect(parseSpokenItems('Produk A - 5000 - Makan\nProduk B - 10000 - Primer\nProduk C - 5000 - Budget Salah', budgets)).toMatchObject({
+      items: [
+        { label: 'Produk A', amount: '5000', budgetId: 'food' },
+        { label: 'Produk B', amount: '10000', budgetId: 'primary' },
+        { label: 'Produk C', amount: '5000', budgetId: null },
+      ],
+      errors: [],
+      warnings: ['Budget “Budget Salah” tidak ditemukan. Item ini akan dicatat tanpa budget.'],
+    });
+  });
 });
