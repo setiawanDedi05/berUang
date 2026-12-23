@@ -4,6 +4,7 @@ export interface SpokenItem {
   label: string;
   amount: string;
   budgetId: string | null;
+  amountWarning?: string;
   budgetWarning?: string;
 }
 
@@ -112,16 +113,28 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     : null;
   const items: SpokenItem[] = [];
   const addItem = (segment: string, budget: Pick<Budget, 'id' | 'name'> | null, unknownBudget?: string) => {
-    const parsed = parseAmountSuffix(segment.replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim());
-    if (!parsed) {
-      errors.push(`Nominal untuk item “${segment.trim() || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum menyebut budget.`);
-    } else if (parsed.label.length > 120) {
-      errors.push('Nama item maksimal 120 karakter.');
-    } else {
-      const budgetWarning = unknownBudget ? `Budget “${unknownBudget}” tidak ditemukan. Item ini akan dicatat tanpa budget.` : undefined;
-      items.push({ label: parsed.label, amount: parsed.amount, budgetId: budget?.id ?? null, ...(budgetWarning ? { budgetWarning } : {}) });
-      if (budgetWarning) warnings.push(budgetWarning);
+    const cleaned = segment.replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').replace(/[,.!?;\s]+$/, '').trim();
+    const parsed = parseAmountSuffix(cleaned);
+    const label = parsed?.label ?? cleaned;
+    if (!label) {
+      warnings.push('Satu item dilewati karena nama barang belum terbaca.');
+      return;
     }
+    if (label.length > 120) {
+      warnings.push(`Item “${label.slice(0, 40)}…” dilewati karena nama barang melebihi 120 karakter.`);
+      return;
+    }
+    const amountWarning = parsed ? undefined : `Nominal item “${label}” tidak terbaca; diisi Rp0. Perbaiki nominal sebelum menyimpan.`;
+    const budgetWarning = unknownBudget ? `Budget “${unknownBudget}” tidak ditemukan. Item ini akan dicatat tanpa budget.` : undefined;
+    items.push({
+      label,
+      amount: parsed?.amount ?? '0',
+      budgetId: budget?.id ?? null,
+      ...(amountWarning ? { amountWarning } : {}),
+      ...(budgetWarning ? { budgetWarning } : {}),
+    });
+    if (amountWarning) warnings.push(amountWarning);
+    if (budgetWarning) warnings.push(budgetWarning);
   };
 
   const parseUnknown = (segment: string) => {
@@ -149,11 +162,16 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     }
     const leftover = clause.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
     if (leftover && !parseUnknown(leftover)) {
-      errors.push(foundKnownBudget
-        ? `Bagian “${leftover}” belum punya frasa budget yang dikenali.`
-        : 'Gunakan pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan.');
+      addItem(leftover, null);
+      const warning = foundKnownBudget
+        ? `Item “${leftover}” tidak menyebut budget dan akan dicatat tanpa budget.`
+        : 'Budget tidak disebut atau tidak dikenal; item akan dicatat tanpa budget.';
+      warnings.push(warning);
+      const lastItem = items.at(-1);
+      if (lastItem && !lastItem.budgetId) lastItem.budgetWarning = warning;
     }
   }
+  if (!items.length && !warnings.length && !errors.length) errors.push('Ucapkan minimal satu nama barang dan nominal.');
   if (items.length > 50) return { items: [], errors: ['Maksimal 50 item per transaksi suara.'], warnings: [] };
   return { items, errors, warnings };
 }

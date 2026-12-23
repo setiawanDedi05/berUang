@@ -132,7 +132,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
       stopSpeech.current = await startVoice({
         onTranscript: (text) => {
           setConversation((messages) => [...messages, { role: 'user', text: text.trim() }]);
-          if (!periodReady || !budgets.length) {
+          if (!periodReady) {
             setPendingVoice((messages) => [...messages, { id: crypto.randomUUID(), text }]);
             setConversation((messages) => [...messages, { role: 'assistant', text: 'Pesan suara tetap terlihat di percakapan. Atur periode aktif dan budget, lalu proses pesan ini.' }]);
             setSpeechStatus('Ucapan dikenali dan ditampilkan di percakapan. Pesan bisa diproses setelah periode dan budget tersedia.');
@@ -208,7 +208,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
             ))}
             {pendingVoice.map((message) => (
               <div key={message.id} className="flex flex-col gap-2 self-start rounded-xl border bg-card p-3">
-                {periodReady && budgets.length ? (
+                {periodReady ? (
                   <Button type="button" size="sm" disabled={retryPending} onClick={() => {
                     setPendingVoice((current) => current.filter((candidate) => candidate.id !== message.id));
                     processUtterance(message.text, false, false);
@@ -239,7 +239,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
           {!online ? <Alert title="Perlu koneksi internet">Item belum menjadi transaksi. Sambungkan internet sebelum menyimpan.</Alert> : null}
           {loading ? <LoadingState label="Memuat rekening dan budget..." /> : null}
           {!loading && active && !periodReady ? <Alert title="Periode belum siap">Atur periode aktif sebelum mencatat transaksi.</Alert> : null}
-          {!loading && periodReady && !budgets.length ? <Alert title="Budget belum tersedia">Buat budget dahulu. Setiap item wajib menyebut satu budget.</Alert> : null}
+          {!loading && periodReady && !budgets.length ? <Alert title="Belum ada budget">Item tetap bisa dicatat tanpa budget. Budget bisa dipilih jika tersedia.</Alert> : null}
 
           {items.length ? (
             <section className="flex flex-col gap-3" aria-labelledby="voice-items-title">
@@ -251,8 +251,9 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
                 <Card key={item.id} className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold">Item {index + 1}</h4><Button type="button" variant="ghost" size="sm" disabled={retryPending} aria-label={`Hapus item ${index + 1}`} onClick={() => setItems((current) => current.filter((candidate) => candidate.id !== item.id))}><Trash2 aria-hidden="true" /> Hapus</Button></div>
                   <Input disabled={retryPending} label="Nama barang" value={item.label} maxLength={120} onChange={(event) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, label: event.target.value } : candidate))} />
-                  <Input disabled={retryPending} label="Harga" inputMode="numeric" value={formatMoney(item.amount)} onChange={(event) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, amount: amountFromInput(event.target.value) } : candidate))} />
+                  <Input disabled={retryPending} label="Harga" inputMode="numeric" value={formatMoney(item.amount)} onChange={(event) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, amount: amountFromInput(event.target.value), amountWarning: amountFromInput(event.target.value) === '0' ? candidate.amountWarning : undefined } : candidate))} />
                   <Select disabled={retryPending} label="Budget item (opsional)" value={item.budgetId ?? ''} onValueChange={(budgetId) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, budgetId: budgetId || null, budgetWarning: undefined } : candidate))} placeholder="Tanpa budget" options={budgets.map((budget) => ({ value: budget.id, label: budget.name }))} />
+                  {item.amountWarning ? <p role="status" className="text-sm text-muted-foreground">{item.amountWarning}</p> : null}
                   {item.budgetWarning && !item.budgetId ? <p role="status" className="text-sm text-muted-foreground">{item.budgetWarning}</p> : null}
                 </Card>
               ))}

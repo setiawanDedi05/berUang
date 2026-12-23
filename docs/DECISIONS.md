@@ -65,3 +65,5 @@ Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.m
 **Perluasan BU-28, 23 Desember 2026** — Pencatatan suara mengikuti aturan item yang sama: satu ucapan boleh berisi beberapa item dengan pola “nama barang, nominal, dari budget nama budget”. Setiap item mendapat satu budget; hasil ucapan dijumlahkan menjadi satu transaksi pengeluaran dan wajib ditinjau serta dikonfirmasi. Audio dan teks ucapan tidak disimpan. Transaksi manual tetap satu budget atau tanpa budget.
 
 **Klarifikasi BU-28, 23 Desember 2026** — Jika nama budget dalam pesan suara tidak ditemukan, pertahankan produk dan nominal, biarkan budget kosong, dan beri tahu pengguna. Item tanpa budget tersebut tetap dapat disimpan dalam transaksi; split tanpa kategori maupun budget hanya diizinkan lewat RPC suara terkonfirmasi. Transaksi manual tetap mengikuti aturan semula.
+
+**Klarifikasi BU-28, 23 Desember 2026** — Jika nominal satu produk tidak terdengar, tampilkan Rp0 dengan peringatan dan pertahankan produk lain yang berhasil dibaca. Nominal Rp0 harus dikoreksi sebelum posting karena nominal nol tidak membentuk baris jurnal yang valid.

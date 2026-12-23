@@ -56,6 +56,31 @@ describe('parseSpokenItems', () => {
     expect(result.warnings[0]).toContain('Budget “Tidak Ada” tidak ditemukan');
   });
 
+  it('keeps items with missing amounts at zero without dropping valid neighboring products', () => {
+    expect(parseSpokenItems('Produk A dari Makan, Produk B 10000 dari Primer', budgets)).toMatchObject({
+      items: [
+        { label: 'Produk A', amount: '0', budgetId: 'food' },
+        { label: 'Produk B', amount: '10000', budgetId: 'primary' },
+      ],
+      errors: [],
+      warnings: ['Nominal item “Produk A” tidak terbaca; diisi Rp0. Perbaiki nominal sebelum menyimpan.'],
+    });
+  });
+
+  it('can parse products without any configured budgets', () => {
+    expect(parseSpokenItems('Produk A 5000 dari Makan, Produk B 10000', [])).toMatchObject({
+      items: [
+        { label: 'Produk A', amount: '5000', budgetId: null },
+        { label: 'Produk B', amount: '10000', budgetId: null },
+      ],
+      errors: [],
+      warnings: [
+        'Budget “Makan” tidak ditemukan. Item ini akan dicatat tanpa budget.',
+        'Budget tidak disebut atau tidak dikenal; item akan dicatat tanpa budget.',
+      ],
+    });
+  });
+
   it('keeps known and unknown budget products from one recording', () => {
     expect(parseSpokenItems(
       'Produk A 5000 dari Makan, Produk B 10000 dari Primer, Produk C 5000 dari Budget Tidak Ada',
