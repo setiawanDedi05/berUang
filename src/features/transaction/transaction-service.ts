@@ -121,6 +121,45 @@ export function createTransactionService(getClient: () => SupabaseClient | null)
       });
       if (error) throw error;
     },
+    async postReceipt(workspaceId: string, input: {
+      accountId: string;
+      amount: string;
+      date: string;
+      key: string;
+      merchant: string;
+      items: { label: string; quantity: string; amount: string; budgetId: string }[];
+    }) {
+      const client = getClient();
+      if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+      const { error } = await client.rpc('post_receipt_transaction', {
+        p_request: {
+          workspace_id: workspaceId,
+          account_id: input.accountId,
+          type: 'expense',
+          amount: input.amount,
+          effective_date: input.date,
+          idempotency_key: input.key,
+          note: input.merchant.trim() ? `Struk · ${input.merchant.trim()}` : 'Transaksi dari scan struk',
+          splits: input.items.map((item) => ({
+            category_id: null,
+            budget_id: item.budgetId,
+            item_name: item.label.trim(),
+            amount: item.amount,
+          })),
+          receipt: {
+            confirmed: true,
+            merchant: input.merchant.trim() || null,
+            items: input.items.map((item) => ({
+              label: item.label.trim(),
+              quantity: item.quantity,
+              amount: item.amount,
+              budget_id: item.budgetId,
+            })),
+          },
+        },
+      });
+      if (error) throw error;
+    },
     async transfer(
       workspaceId: string,
       input: {

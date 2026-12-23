@@ -62,8 +62,7 @@ SELECT * FROM public.post_transaction(jsonb_build_object(
   'type', 'expense', 'amount', '80', 'effective_date', '2026-12-20',
   'idempotency_key', 'bu06-expense', 'note', 'Makan bersama',
   'splits', jsonb_build_array(
-    jsonb_build_object('category_id', '44444444-aaaa-4444-8444-444444444444', 'budget_id', NULL, 'amount', '30'),
-    jsonb_build_object('category_id', '55555555-aaaa-4555-8555-555555555555', 'budget_id', NULL, 'amount', '50')
+    jsonb_build_object('category_id', '44444444-aaaa-4444-8444-444444444444', 'budget_id', NULL, 'amount', '80')
   )
 ));
 
@@ -90,7 +89,7 @@ BEGIN
     'workspace_id', '11111111-aaaa-4111-8111-111111111111',
     'transaction_id', (SELECT id FROM public.transactions WHERE idempotency_key = 'bu06-expense')
   )) AS gt;
-  IF v_note <> 'Makan bersama' OR v_split_count <> 2 THEN
+  IF v_note <> 'Makan bersama' OR v_split_count <> 1 THEN
     RAISE EXCEPTION 'detail transaction mismatch';
   END IF;
 END $$;

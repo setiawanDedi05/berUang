@@ -59,3 +59,5 @@ Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.m
 ## K13
 
 **Revisi scope MVP, 23 Desember 2026** — Push notification (BU-34) dinyatakan selesai oleh pemilik produk. Keluarkan belanja split (BU-12), sinkronisasi aktivitas dua anggota (BU-17), pendanaan privat (BU-18–20), utang/piutang termasuk cicilan, kredit/paylater dan refund (BU-21–24), serta tugas khusus pembuktian konsistensi ledger/laporan (BU-36) dari scope MVP. Pertahankan ID tugas sebagai catatan dibatalkan agar tautan dan histori dokumen tetap stabil. Acceptance dan verifikasi umum yang masih relevan tetap berlaku pada fitur tersisa.
+
+**Klarifikasi BU-28, 23 Desember 2026** — Pengecualian split hanya berlaku untuk produk yang terbaca dari struk: setiap item produk wajib memiliki tepat satu budget, sehingga satu transaksi struk dapat mengalokasikan beberapa budget melalui baris jurnal. Transaksi manual tetap memakai satu budget atau tanpa budget. Semua item dan total harus ditinjau pengguna sebelum satu transaksi pengeluaran disimpan; OCR tidak boleh posting otomatis.

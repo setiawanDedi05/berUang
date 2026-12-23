@@ -28,4 +28,45 @@ describe('transaction history service', () => {
       },
     });
   });
+
+  it('posts confirmed receipt items and their required budgets through the atomic receipt RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    const service = createTransactionService(() => ({ rpc }) as unknown as SupabaseClient);
+
+    await service.postReceipt('workspace-id', {
+      accountId: 'account-id',
+      amount: '30000',
+      date: '2026-12-23',
+      key: 'receipt-idempotency-key',
+      merchant: 'Toko Uji',
+      items: [
+        { label: 'Susu', quantity: '1', amount: '10000', budgetId: 'budget-a' },
+        { label: 'Roti', quantity: '2', amount: '20000', budgetId: 'budget-b' },
+      ],
+    });
+
+    expect(rpc).toHaveBeenCalledWith('post_receipt_transaction', {
+      p_request: {
+        workspace_id: 'workspace-id',
+        account_id: 'account-id',
+        type: 'expense',
+        amount: '30000',
+        effective_date: '2026-12-23',
+        idempotency_key: 'receipt-idempotency-key',
+        note: 'Struk · Toko Uji',
+        splits: [
+          { category_id: null, budget_id: 'budget-a', item_name: 'Susu', amount: '10000' },
+          { category_id: null, budget_id: 'budget-b', item_name: 'Roti', amount: '20000' },
+        ],
+        receipt: {
+          confirmed: true,
+          merchant: 'Toko Uji',
+          items: [
+            { label: 'Susu', quantity: '1', amount: '10000', budget_id: 'budget-a' },
+            { label: 'Roti', quantity: '2', amount: '20000', budget_id: 'budget-b' },
+          ],
+        },
+      },
+    });
+  });
 });

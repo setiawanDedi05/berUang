@@ -250,9 +250,9 @@ Prasyarat [BU-13](#bu-13-alokasikan-pemasukan-otomatis), [BU-26](#bu-26-buka-cat
 
 Prasyarat [BU-06](#bu-06-catat-pemasukan-dan-belanja-tanpa-budget) · [RPC jurnal](SUPABASE_CONTRACTS.md#jurnal-dan-koreksi) · [Model jurnal](DATABASE.md#jurnal-kewajiban-dan-struk) · [Interaksi](DESIGN.md#interaksi-utama)
 
-- **Lingkup** — Kamera atau file, progres OCR, koreksi merchant, tanggal, total, serta nama barang, kuantitas dan harga tiap item. Pada tahap review, pengguna memilih paling banyak satu budget untuk seluruh transaksi. Simpan satu transaksi pengeluaran tanpa split budget per item. Tampilkan metadata melalui `get_receipt`.
-- **Kriteria** — Selisih jumlah item dan total struk memberi warning dan dapat dikoreksi sebelum simpan. Nominal transaksi harus valid; budget dapat dikosongkan. Review dan simpan eksplisit wajib. Batal atau OCR gagal tidak menulis transaksi. Foto tidak wajib disimpan.
-- **Uji** — File sintetis buram, item atau harga hilang, kuantitas desimal, koreksi manual, pilihan budget tunggal, total selisih karena diskon/pajak, batal, `confirmed=false` dan retry setelah posting.
+- **Lingkup** — Chatbot memandu pilih kamera/file, progres OCR, tinjau dan koreksi merchant, tanggal, total, serta nama produk, kuantitas dan nominal tiap item. Setiap item produk wajib memiliki tepat satu budget; satu transaksi struk dapat mempunyai beberapa baris budget. Minta rekening sumber, lalu simpan satu transaksi pengeluaran dan metadata struk. Tampilkan metadata melalui `get_receipt`. Aturan BU-28 ini tidak mengubah transaksi manual.
+- **Kriteria** — Jumlah item setelah koreksi harus sama dengan total transaksi sebelum simpan; mismatch terlihat dan pengguna dapat mengoreksi item, pajak/diskon atau total. Tolak nama/nominal item invalid dan pemetaan budget yang belum lengkap. Review serta konfirmasi simpan eksplisit wajib. Batal atau OCR gagal tidak menulis transaksi. Foto tidak wajib disimpan.
+- **Uji** — File sintetis buram, item atau harga hilang, kuantitas desimal, koreksi manual, satu budget wajib per item, banyak budget dalam satu struk, total selisih karena diskon/pajak, batal, `confirmed=false`, transaksi manual tetap single-budget, dan retry idempoten setelah posting.
 
 ### BU-29 Simpan atau hapus foto struk privat
 

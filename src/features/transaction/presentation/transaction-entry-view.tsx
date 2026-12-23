@@ -14,7 +14,7 @@ import {
   Select,
   Toast,
 } from '@/shared';
-import { Trash2 } from 'lucide-react';
+import { ReceiptText } from 'lucide-react';
 import { getSupabaseBrowserClient, listEncryptedOfflineRecords, notifyOfflineDraftsChanged, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { GuidedTour } from '@/features/onboarding';
@@ -173,7 +173,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   const total = splitTotal(splits);
   const amountTotal = toBigInt(amount);
   const hasInvalidSplit = type === 'expense'
-    ? splits.some((split) => !split.budgetId || !split.itemName.trim() || toBigInt(split.amount) <= 0)
+    ? splits.length !== 1 || splits.some((split) => !split.budgetId || toBigInt(split.amount) <= 0)
     : false;
   const canSaveDraft = Boolean(
     active &&
@@ -518,9 +518,12 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
             </Card>
           ) : null}
           <Card>
-            <h2 className="text-lg font-semibold">
-              {type === 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">
+                {type === 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'}
+              </h2>
+              {type === 'expense' ? <Link href="/transactions/receipt/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"><ReceiptText aria-hidden="true" className="size-4" /> Scan struk</Link> : null}
+            </div>
             <div className="mt-4 flex flex-col gap-4">
               {!online && !offlineEncryptionKey ? <Alert title="PIN diperlukan untuk draf offline">Aktifkan PIN aplikasi saat online agar draf dapat disimpan terenkripsi di perangkat.</Alert> : null}
               {!online && draftIsDirty && !pendingDraft ? <Alert title="Belum menjadi transaksi">Tekan “Simpan draf offline” untuk menaruh isian ke antrean terenkripsi. Saldo belum berubah.</Alert> : null}
@@ -580,92 +583,33 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
                   label="Nominal transaksi"
                   inputMode="numeric"
                   value={formatAmount(amount)}
-                  onChange={(event) => setAmount(cleanAmount(event.target.value))}
+                  onChange={(event) => {
+                    const nextAmount = cleanAmount(event.target.value);
+                    setAmount(nextAmount);
+                    if (type === 'expense') setSplits((current) => current.length === 1 ? [{ ...current[0]!, amount: nextAmount }] : current);
+                  }}
                 />
               </div>
               <DatePicker label="Tanggal transaksi" value={date} onChange={setDate} />
               {type === 'expense' ? (
                 <>
-                  <h3 data-tour="transaction-budget" className="text-sm font-semibold">Pembagian budget</h3>
-                  {splits.map((split, index) => (
-                    <div key={index} className="rounded-xl border border-border/70 bg-muted/30 p-4">
-                      <div className="mb-3 flex items-center justify-between gap-3">
-                        <h4 className="text-sm font-semibold">Bagian {index + 1}</h4>
-                        {splits.length > 1 ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Hapus bagian ${index + 1}`}
-                            className="border border-destructive/20 bg-destructive/5 text-destructive hover:bg-destructive/10"
-                            onClick={() =>
-                              setSplits((current) =>
-                                current.filter((_, itemIndex) => itemIndex !== index),
-                              )
-                            }
-                          >
-                            <Trash2 aria-hidden="true" />
-                            Hapus bagian
-                          </Button>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-col gap-3">
-                        <Input
-                          label={`Nama barang ${index + 1}`}
-                          value={split.itemName}
-                          maxLength={120}
-                          onChange={(event) => {
-                            const itemName = event.target.value;
-                            setSplits((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, itemName } : item,
-                              ),
-                            );
-                          }}
-                          placeholder="Contoh: beras 5 kg"
-                        />
-                        <Select
-                          label={`Budget ${index + 1}`}
-                          value={split.budgetId}
-                          onValueChange={(value) =>
-                            setSplits((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, budgetId: value } : item,
-                              ),
-                            )
-                          }
-                          placeholder={budgets.length ? 'Pilih budget' : 'Buat budget dahulu'}
-                          options={budgets.map((item) => ({ value: item.id, label: item.name }))}
-                        />
-                        <Input
-                          label="Nominal bagian"
-                          inputMode="numeric"
-                          value={formatAmount(split.amount)}
-                          onChange={(event) => {
-                            const nextAmount = cleanAmount(event.target.value);
-                            setSplits((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, amount: nextAmount } : item,
-                              ),
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">Total pembagian</span>
-                    <span className={total === amountTotal ? 'font-semibold' : 'font-semibold text-destructive'}>
-                      {formatAmount(total.toString())}
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setSplits((current) => [...current, emptySplit()])}
-                  >
-                    Tambah pembagian
-                  </Button>
+                  <h3 data-tour="transaction-budget" className="text-sm font-semibold">Budget transaksi</h3>
+                  {splits.length > 1 ? <Alert title="Draf lama memakai beberapa budget">Transaksi manual sekarang memakai satu budget. Pilih satu budget untuk mencatat nominal penuh.<Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => setSplits([{ itemName: '', budgetId: '', amount }])}>Ubah draf ke satu budget</Button></Alert> : null}
+                  <Input
+                    label="Nama transaksi (opsional)"
+                    value={splits[0]?.itemName ?? ''}
+                    maxLength={120}
+                    onChange={(event) => setSplits((current) => current.length === 1 ? [{ ...current[0]!, itemName: event.target.value }] : current)}
+                    placeholder="Contoh: belanja harian"
+                  />
+                  <Select
+                    label="Satu budget"
+                    value={splits[0]?.budgetId ?? ''}
+                    onValueChange={(value) => setSplits((current) => [{ ...current[0] ?? emptySplit(), budgetId: value, amount }])}
+                    placeholder={budgets.length ? 'Pilih budget' : 'Buat budget dahulu'}
+                    options={budgets.map((item) => ({ value: item.id, label: item.name }))}
+                  />
+                  <p className="text-xs text-muted-foreground">Transaksi manual mencatat seluruh nominal ke satu budget.</p>
                 </>
               ) : null}
               <Input
