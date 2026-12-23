@@ -107,6 +107,9 @@ export function SettingsView() {
                 ))}
               </div>
               {active ? <Button className="mt-3" variant="secondary" onClick={() => router.push('/settings/workspace/')}>Pengaturan workspace</Button> : null}
+              {active ? <Button className="mt-3 ml-2" variant="secondary" onClick={() => router.push('/savings/')}>Tabungan</Button> : null}
+              {active ? <Button className="mt-3 ml-2" variant="secondary" onClick={() => router.push('/reminders/')}>Tagihan</Button> : null}
+              {active ? <Button className="mt-3 ml-2" variant="secondary" onClick={() => router.push('/inbox/')}>Inbox</Button> : null}
             </Card>
           ) : null}
 
