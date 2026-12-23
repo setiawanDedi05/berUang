@@ -1,5 +1,8 @@
 # berUang — Strategi pengujian berbasis risiko
 
+
+> **Scope K13 (23 Desember 2026):** skenario belanja split (BU-12), sinkronisasi aktivitas (BU-17), pendanaan privat (BU-18–20), utang/piutang, cicilan, kredit/paylater dan refund (BU-21–24), serta gate khusus BU-36 dipertahankan sebagai jejak historis dan bukan release gate MVP.
+
 **Status awal** — Rencana pengujian. Belum ada implementasi, eksekusi, hasil lulus, atau izin rilis. Gunakan [katalog kasus](TEST_CASES.md) saat mengerjakan satu [tugas BU](PLAN.md). Simpan hasil aktual di [tracker](PROGRESS.md#verifikasi-rilis).
 
 ## Urutan dan alasan prioritas
@@ -78,21 +81,21 @@ Pemetaan ke [PRD](PRD.md#acceptance-criteria) dan [tugas implementasi](PLAN.md#c
 
 | PRD | Hasil wajib | Kasus terkait | Gate |
 | --- | --- | --- | --- |
-| AC1 | Saldo aman saat posting bersamaan dan retry | [FIN 01–02, 06](TEST_CASES.md#fin-jurnal-dan-kewajiban) · [ACL 04](TEST_CASES.md#acl-rls-dan-otorisasi) · [WAL 04](TEST_CASES.md#wal-dompet-pribadi) · [RACE 01–10](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [OFF 02](TEST_CASES.md#off-offline-dan-sesi) · [E2E 02](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-36 |
-| AC2 | Isolasi PB di seluruh kanal dan batas akses workspace | [ACL 01–12](TEST_CASES.md#acl-rls-dan-otorisasi) · [WAL 01–03, 05–07](TEST_CASES.md#wal-dompet-pribadi) · [RACE 04, 08](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [OFF 03–05](TEST_CASES.md#off-offline-dan-sesi) · [DOC 03–05](TEST_CASES.md#doc-struk-dan-ekspor) · [E2E 01, 03, 07, 09](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-37 |
-| AC3 | Konservasi transfer pribadi 1.500.000 | [BUD 08](TEST_CASES.md#bud-budget-dan-periode) · [ACL 06](TEST_CASES.md#acl-rls-dan-otorisasi) · [WAL 01–07](TEST_CASES.md#wal-dompet-pribadi) · [RACE 03, 07](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [DOC 04](TEST_CASES.md#doc-struk-dan-ekspor) · [E2E 03](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-36 |
-| AC4 | Pengeluaran 150.000, split dan rollback | [FIN 01–07, 13](TEST_CASES.md#fin-jurnal-dan-kewajiban) · [BUD 01–04](TEST_CASES.md#bud-budget-dan-periode) · [ACL 02–03](TEST_CASES.md#acl-rls-dan-otorisasi) · [RACE 02](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [E2E 02, 10](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-36 |
-| AC5 | Rollover, backdate dan audit | [FIN 07–08, 12–13](TEST_CASES.md#fin-jurnal-dan-kewajiban) · [BUD 01–09](TEST_CASES.md#bud-budget-dan-periode) · [RACE 05–06](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [OFF 05](TEST_CASES.md#off-offline-dan-sesi) · [E2E 04](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-36 |
-| AC6 | Pokok, kewajiban dan net worth | [FIN 09–13](TEST_CASES.md#fin-jurnal-dan-kewajiban) · [RACE 09](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [E2E 05](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-36 |
-| AC7 | Draf offline dan pergantian akun | [ACL 08–09](TEST_CASES.md#acl-rls-dan-otorisasi) · [RACE 10](TEST_CASES.md#race-konkurensi-dan-idempotensi) · [OFF 01–06](TEST_CASES.md#off-offline-dan-sesi) · [E2E 01, 06–09](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-37 |
-| AC8 | Konfirmasi OCR dan scope ekspor | [FIN 03](TEST_CASES.md#fin-jurnal-dan-kewajiban) · [ACL 07](TEST_CASES.md#acl-rls-dan-otorisasi) · [WAL 05](TEST_CASES.md#wal-dompet-pribadi) · [DOC 01–06](TEST_CASES.md#doc-struk-dan-ekspor) · [E2E 03, 06, 08](TEST_CASES.md#e2e-alur-pengguna-lengkap) | BU-37 |
+| AC1 | Saldo aman saat posting bersamaan dan retry | FIN-01–02, FIN-06, RACE-01–06 | BU-37 |
+| AC2 | Privasi lintas workspace, API, Storage, cache dan push | ACL-01–12, OFF-03–05, E2E-01, E2E-07, E2E-09 | BU-37 |
+| AC3 | Transfer rekening tidak menggandakan arus | FIN-01–02, HOME-03 | BU-37 |
+| AC4 | Budget dan rollback transaksi | HOME-03–04, FIN-01–03, FIN-06 | BU-37 |
+| AC5 | Rollover, backdate dan audit | FIN-07–08, BUD-05–07, E2E-04 | BU-37 |
+| AC6 | Tabungan dan budget tidak dihitung ganda | BUD-01–03, E2E-04 | BU-37 |
+| AC7 | Draf offline dan pergantian akun | OFF-01–06, E2E-06 | BU-37 |
+| AC8 | Konfirmasi OCR dan scope ekspor | DOC-01–06, E2E-06, E2E-08 | BU-37 |
 
 ## Ketergantungan keputusan
 
 Gunakan [daftar K02–K11](PLAN.md#keputusan-terbuka) bersama [batas operasi](SUPABASE_CONTRACTS.md#batas-keputusan). K10 membatalkan backup/restore dari scope. Kasus yang mempunyai prasyarat K tetap dapat menguji invariant yang sudah pasti. Untuk varian yang belum tersedia, pastikan aksi tidak diterbitkan atau ditolak tanpa efek dengan `UNSUPPORTED_OPERATION` pada RPC yang berlaku. Catat hasil negatif itu terpisah dari jalur positif yang masih tertahan.
 
 - K02 menentukan rekening eligible. Contoh rumus dengan kas diketahui tidak membuktikan pemilihan rekening.
-- K03–K08 memerlukan contoh nilai dan hasil yang disetujui untuk persentase, defisit bersaing, pengembalian pribadi, cicilan, pengakuan kredit serta refund. Jangan menebak cara pembagian, TTL pengajuan privat atau biaya. Ulangi varian lintas fitur setelah keputusan dicatat.
+- K03–K04 masih memerlukan contoh nilai yang disetujui untuk pembulatan persentase dan defisit bersaing.
 - K09 sudah diputuskan: uji kepemilikan endpoint, revoke, pergantian akun, rincian push anggota bersama, serta penolakan data private workspace. K10 dibatalkan. K11 tetap memerlukan bukti operasi serta aset. Uji session dan RLS yang independen tetap berjalan. Layanan berbayar dan deployment memerlukan persetujuan tersendiri.
 
 ## Pencatatan hasil dan keputusan rilis
@@ -106,6 +109,6 @@ Catat satu hasil per ID dan varian pada revisi yang diuji. Hubungkan ringkasanny
 | Pembanding | Hasil harapan, hasil aktual per kanal, selisih saldo atau jumlah efek, status RPC dan temuan tanpa rahasia |
 | Disposisi | Belum diuji, Lulus, Gagal atau Terhambat. Sertakan lokasi bukti tersanitasi, alasan, tindak lanjut dan hasil uji ulang bila ada |
 
-- **BU-36** memerlukan pemeriksaan finansial AC1, AC3–AC6, termasuk konkurensi, rollback, replay dan pembandingan proyeksi. **BU-37** memerlukan AC2, AC7, AC8, pengujian lintas peran, aksesibilitas dan perangkat. Gunakan minimal dua akun berbeda serta anggota ketiga, owner dan akses dicabut.
+- **BU-37** mencakup acceptance criteria aktif, pengujian lintas peran, aksesibilitas dan perangkat. Gate khusus BU-36 dikeluarkan dari scope melalui K13. Gunakan minimal dua akun berbeda serta anggota ketiga, owner dan akses dicabut.
 - **BU-38** memerlukan bukti logo asli, ikon, SMTP, push scheduler dan kuota. **BU-39** meninjau bukti pada kandidat yang sama, termasuk build statis, lint, typecheck, unit, integrasi, SQL/RLS, E2E serta review migrasi.
 - Tahan rilis jika ada AC atau gate wajib gagal, terhambat atau belum dibuktikan, temuan keamanan kritis terbuka, atau inkonsistensi ledger. Tindak lanjuti kegagalan P0 sebelum menyatakan alur aman. Catat dampak dan tindak lanjut temuan lain. Persentase lulus keseluruhan tidak menggantikan bukti per AC. Keputusan layak rilis tidak mengizinkan deployment.

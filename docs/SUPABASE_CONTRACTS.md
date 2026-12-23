@@ -59,7 +59,7 @@ Pilih kolom yang tercantum. Tambahkan `workspace_id` pada semua baris berlingkup
 | `v_invitations` | O pada workspace bersama | `id, status, expires_at, used_at?, revoked_at?`. Tanpa token, hash atau URL |
 | `v_categories` | M | `id, name` |
 | `v_periods` | M, `status?` | `id, start_date, end_date, status, version, closure_revision?` |
-| `v_reminders` | M | `id, day_of_month, template, next_due_date`. Template hanya memuat field form yang sah di workspace itu |
+| `list_reminders` | M | W | `reminder_id, day_of_month, template, next_due_date, version`. Tanggal 29–31 mengikuti hari terakhir bulan lokal; template hanya memuat field form yang sah di workspace itu |
 | `v_my_push_subscriptions` | U, tanpa workspace | `id` saja. Endpoint dan kunci perangkat tidak dapat dibaca kembali |
 
 ### RPC baca dan halaman
@@ -72,18 +72,19 @@ Pilih kolom yang tercantum. Tambahkan `workspace_id` pada semua baris berlingkup
 | `get_dashboard` | M | W, `period_id` | `period_id, cash, income, expense, unallocated, deficit, savings, net_worth, as_of`. Agregat dalam satu snapshot |
 | `list_accounts` | M | W, `period_id`, L, `include_archived?` | `account_id, name, type, owner_label?, balance, credit_limit?, account_version, archived_at?`. Hanya instance rekening periode itu; saldo periode lain tidak dihitung. Tanpa akun lawan |
 | `list_transactions` | M | W, L, `period_id?, budget_id?, type?, before_date?, before_created_at?, before_transaction_id?` | `transaction_id, root_id, version, effective_date, created_at, period_id, type, amount, signed_amount, status, member_id?, splits[]`. Terapkan filter ruang, periode, budget dan jenis sebelum limit. Urut menurun menurut tanggal, waktu pencatatan dan ID; ketiganya membentuk cursor stabil halaman berikut. Satu versi bisnis aktif per root |
+| `list_notifications` | M + U | W, `limit?` (1–100, default 50) | `notification_id, kind, occurred_at, local_ref?, read_at?`. Hanya milik sesi; saat dibuka, materialisasi pengingat bulanan jatuh tempo satu kali per anggota dan bulan lokal |
 | `get_transaction` | M | W, `root_id` | Semua field ringkasan transaksi untuk versi terakhir termasuk status dibalik, `account_ids[], splits[], note?, reason?, receipt_ids[], revisions[]`. Tiap revisi berisi `transaction_id, version, action, occurred_at`. Funding hanya proyeksi lokal |
 | `get_budget_overview` | M | W, `period_id` | `period_id, version, eligible_cash, savings, unallocated, available, deficit, budgets[]`. Tiap envelope memuat `budget_id, name, category_id?, rollover_rule, opening, allocated, spent, balance` |
 | `get_allocation_rules` | M | W | `rule_set_version, rules[]` berurutan dengan `budget_id, kind, value, priority`. `kind=amount` memakai IDR, `kind=percentage` memakai `{numerator, scale}` dalam string integer dengan skala positif |
 | `preview_close_period` | M | W, `period_id` | `period_id, version, next_period_id, unallocated, results[]`. Tiap hasil berisi `budget_id, carry, reset, covered_deficit, remaining_deficit`. Pratinjau tidak mengunci hasil untuk commit |
 | `list_debts` | M | W, L, `kind?` | `debt_id, kind, contact, principal, outstanding, next_due_date?` |
 | `get_debt` | M | W, `debt_id` | Ringkasan utang, `terms, account_id, installments[], payments[]`. Cicilan memuat `installment_id, sequence, due_date, amount, outstanding`. Pembayaran memuat `transaction_id, effective_date, principal_paid, fee` |
-| `list_savings_goals` | M | W, L | `goal_id, name, target_amount, target_date?, balance` |
-| `list_savings_entries` | M | W, D, L, `goal_id` | `id, transaction_id, effective_date, amount_signed` |
+| `list_savings_goals` | M | W | `goal_id, name, target_amount, target_date?, balance` |
+| `list_savings_entries` | M | W, `goal_id`, `limit?` (1–100, default 50) | `entry_id, transaction_id, effective_date, amount_signed` |
 | `get_receipt` | M | W, `receipt_id` | `receipt_id, transaction_id, merchant?, items[], has_photo`. Item memuat `label, quantity, amount`. Tanpa path atau URL |
 | `list_audit_events` | M | W, D, L, `entity_id?` | `id, occurred_at, action, local_entity_id, version, actor_id?`. Tanpa metadata mentah atau identitas penerima privat |
-| `list_notifications` | M + U | W, L, `unread_only?` | `id, kind, occurred_at, local_ref?, read_at?`. Hanya inbox sendiri |
-| `get_notification_preferences` | M + U | W | `preferences[]` milik sesi dengan `kind, threshold?, version` |
+| `list_notifications` | M + U | W, `limit?` (1–100, default 50) | `notification_id, kind, occurred_at, local_ref?, read_at?`. Hanya inbox sendiri; materialisasi bill due satu kali per reminder, penerima dan bulan lokal saat inbox dibuka |
+| `get_notification_preferences` | M + U | W | `preferences[]` milik sesi dengan `kind, enabled, threshold?, version` |
 | `get_report` | M di setiap workspace | `workspace_ids[], kind, group_by`, D, L, `account_id?, category_id?, member_id?` | Halaman dengan `items, next_cursor, totals, as_of` sesuai ketentuan laporan |
 
 ### Laporan dan akses privat
@@ -158,6 +159,7 @@ Koreksi memakai root dari transaksi bisnis. Nilai `replacement.operation` harus 
 | `allocate_budget` | M, W T | `period_id, budget_id, amount` | T dalam periode, nominal ≤ dana tersedia menurut B1–B2. Tidak membuat kas | J |
 | `transfer_budget` | M, W T | `period_id, source_budget_id, destination_budget_id, amount` | Envelope berbeda pada periode yang sama, saldo sumber cukup. Dua entri berlawanan, kas tetap | J |
 | `close_period` | M, W V periode | `period_id, next_period_id` | Server memakai akhir periode dan penerus yang sah. Validasi ulang pratinjau, jalankan carry, reset dan penutupan defisit sekali. Tolak duplikasi penutupan tanpa perubahan | `period_id, version, closure_revision, transaction_id` |
+| `save_savings_goal` | M, W | `goal_id?, name, target_amount, target_date?` | Target positif; buat atau perbarui goal | `goal_id, workspace_version` |
 | `allocate_savings` | M, W T | `goal_id, amount` | Dana tersedia cukup, tambah reservasi goal | J |
 | `withdraw_savings` | M, W T | `goal_id, amount` | Saldo goal cukup, kurangi reservasi. Tidak menciptakan pemasukan | J |
 | `record_debt` | M, W T | `kind, principal, contact, terms, account_id, installments?, splits?` | `loan` mencairkan pinjaman ke rekening, `receivable` mengeluarkan pokok dari rekening. `paylater` mengacu rekening kewajiban dan split pembelian, sesuai batas keputusan. Jangan menggandakan kewajiban kredit | J dan `debt_id` |
@@ -189,9 +191,9 @@ Tanggal kedua sisi diturunkan dari satu waktu kejadian server sesuai zona masing
 | `delete_future_period` | O, W V workspace, P V | `period_id`. Hanya periode open yang tanggal mulainya masih di masa depan. Tolak bila ada transaksi atau entri alokasi budget; hapus instance rekening kosong dalam transaksi yang sama | `period_id, workspace_version` |
 | `set_allocation_rules` | O, W V kumpulan aturan | `rules[]` sesuai query. Simpan versi baru. Tolak aturan yang bergantung pada keputusan terbuka | `rule_set_version` |
 | `save_savings_goal` | M, W | `goal_id?, name, target_amount, target_date?`. V workspace saat edit. Target positif, tanpa setoran implisit | `goal_id, workspace_version` |
-| `save_reminder` | M, W | `reminder_id?, day_of_month, template`. V workspace saat edit. Hari 1–31, gunakan akhir bulan pendek. Tanpa posting otomatis | `reminder_id, workspace_version, next_due_date` |
+| `save_reminder` | M, W | `reminder_id?, day_of_month, template{name, amount?, note?, budget_id?}` | V workspace saat edit. Hari 1–31, gunakan akhir bulan pendek. Template disaring ke field yang sah dan tanpa posting otomatis | `reminder_id, workspace_version, next_due_date` |
 | `mark_notification_read` | M + U, W | `notification_id` milik sesi. Pertahankan waktu baca pertama | `notification_id, read_at` |
-| `set_notification_preference` | M + U, W | `kind, threshold?` sesuai jenis, V preferensi sendiri saat mengubah konfigurasi yang ada. Tidak menerima user target | `kind, threshold?, version` |
+| `set_notification_preference` | M + U, W | `kind, enabled, threshold?` (threshold IDR positif wajib saat mengaktifkan `budget_threshold`). Preferensi sesi sendiri; tidak menerima user target | `kind, enabled, version` |
 
 `define_period` dan `set_allocation_rules` khusus O. Hak M untuk `close_period`, `allocate_budget`, `transfer_budget`, `allocate_savings`, `withdraw_savings` dan transaksi bersama tetap berlaku. Pemasukan oleh M tetap menjalankan aturan aktif.
 

@@ -1,5 +1,8 @@
 # berUang — Katalog kasus uji MVP
 
+
+> **Scope K13 (23 Desember 2026):** skenario belanja split (BU-12), sinkronisasi aktivitas (BU-17), pendanaan privat (BU-18–20), utang/piutang, cicilan, kredit/paylater dan refund (BU-21–24), serta gate khusus BU-36 dipertahankan sebagai jejak historis dan bukan release gate MVP.
+
 **79 kasus direncanakan, belum dijalankan.** Satu ID dapat memiliki beberapa varian. Catat hasil tiap varian. Gunakan [strategi dan prioritas](TEST_STRATEGY.md), [fixture dan pemeriksaan wajib](TEST_STRATEGY.md#data-dan-pembanding), [lapisan bukti](TEST_STRATEGY.md#lapisan-pengujian-dan-batas-bukti) dan [prasyarat K](TEST_STRATEGY.md#ketergantungan-keputusan). Kolom BU merujuk [rencana](PLAN.md) dan AC merujuk [PRD](PRD.md#acceptance-criteria).
 
 [HOME · Beranda](#home-beranda) · [FIN · Jurnal dan kewajiban](#fin-jurnal-dan-kewajiban) · [BUD · Budget dan periode](#bud-budget-dan-periode) · [ACL · RLS dan otorisasi](#acl-rls-dan-otorisasi) · [WAL · Dompet pribadi](#wal-dompet-pribadi) · [RACE · Konkurensi dan idempotensi](#race-konkurensi-dan-idempotensi) · [OFF · Offline dan sesi](#off-offline-dan-sesi) · [DOC · Struk dan ekspor](#doc-struk-dan-ekspor) · [E2E · Alur pengguna lengkap](#e2e-alur-pengguna-lengkap)

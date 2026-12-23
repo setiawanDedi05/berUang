@@ -1,6 +1,6 @@
 # berUang — Keputusan produk dan akses
 
-**R01, R02, K01 dan K02 disetujui pemilik produk pada 19 Desember 2026.** R01 diperbarui untuk undangan berbasis email pada 22 Desember 2026. K09 kini diputuskan; K10 dibatalkan pemilik produk. Keduanya memperjelas scope push dan backup. Lihat [K02](#k02) untuk cakupan kas BU-11 serta [K03–K08 dan K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
+**R01, R02, K01 dan K02 disetujui pemilik produk pada 19 Desember 2026.** R01 diperbarui untuk undangan berbasis email pada 22 Desember 2026. K09 kini diputuskan; K10 dan K13 memperjelas scope push, backup dan fitur MVP. Lihat [K02](#k02) untuk cakupan kas BU-11 serta [K03–K04 dan K11](PLAN.md#keputusan-terbuka) untuk keputusan terbuka.
 
 ## R01
 
@@ -16,7 +16,7 @@
 
 | Aksi | RPC | Hak di workspace bersama | Tugas |
 | --- | --- | --- | --- |
-| Buat atau edit rekening, termasuk label dan limit kredit | `save_account` | Owner aktif | BU-05, BU-23 |
+| Buat atau edit rekening, termasuk label | `save_account` | Owner aktif | BU-05 |
 | Arsip rekening | `archive_account` | Owner aktif | BU-05 |
 | Tentukan periode | `define_period` | Owner aktif | BU-10 |
 | Atur alokasi otomatis | `set_allocation_rules` | Owner aktif | BU-13, BU-14 |
@@ -31,7 +31,7 @@ Hak transaksi bersama, alokasi manual, transfer budget, setor dan tarik tabungan
 
 ## K02
 
-Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk alokasi dan Total saldo di Beranda mencakup rekening aktif `cash`, `bank` dan `e_wallet`. Kecualikan kredit, rekening arsip, piutang dan akun lawan. Untuk menghitung dana bebas dan defisit, ikuti [B1–B2](DATABASE.md#budget-dan-periode). Verifikasi dengan [HOME-03](TEST_CASES.md#home-beranda).
+Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk alokasi dan Total saldo di Beranda mencakup rekening aktif `cash`, `bank` dan `e_wallet`. Kecualikan rekening arsip dan akun lawan. Untuk menghitung dana bebas dan defisit, ikuti [B1–B2](DATABASE.md#budget-dan-periode). Verifikasi dengan [HOME-03](TEST_CASES.md#home-beranda).
 
 ## K09
 
@@ -51,7 +51,11 @@ Sesuai [catatan BU-11](PROGRESS.md#3-budget-dan-pergantian-periode), kas untuk a
 | --- | --- | --- |
 | R01 | BU-03 | ACL-04, ACL-10, RACE-08, E2E-01 |
 | R02 | BU-04 | ACL-05, ACL-11, RACE-08, E2E-01 |
-| K01 | Per aksi pada tabel di atas dan kontrol penutupan periode di BU-15 | ACL-12, termasuk pengujian ulang saat varian BU-14 dan BU-23 tersedia |
+| K01 | Per aksi pada tabel di atas dan kontrol penutupan periode di BU-15 | ACL-12, termasuk pengujian ulang saat varian BU-14 tersedia |
 | K09 | BU-34 | ACL-08, E2E-07, E2E-09 |
 
 Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.md#akses-dan-rls), [RPC baca](SUPABASE_CONTRACTS.md#rpc-baca-dan-halaman) dan [mutasi keanggotaan](SUPABASE_CONTRACTS.md#workspace-dan-undangan). Status implementasi dan bukti uji dicatat di [tracker](PROGRESS.md).
+
+## K13
+
+**Revisi scope MVP, 23 Desember 2026** — Push notification (BU-34) dinyatakan selesai oleh pemilik produk. Keluarkan belanja split (BU-12), sinkronisasi aktivitas dua anggota (BU-17), pendanaan privat (BU-18–20), utang/piutang termasuk cicilan, kredit/paylater dan refund (BU-21–24), serta tugas khusus pembuktian konsistensi ledger/laporan (BU-36) dari scope MVP. Pertahankan ID tugas sebagai catatan dibatalkan agar tautan dan histori dokumen tetap stabil. Acceptance dan verifikasi umum yang masih relevan tetap berlaku pada fitur tersisa.
