@@ -362,13 +362,22 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
   useEffect(() => {
     if (!draftStorageKey) return;
     const today = new Date().toISOString().slice(0, 10);
+    const query = new URLSearchParams(window.location.search);
+    const reminderAmount = query.get('amount')?.replace(/[^0-9]/g, '') ?? '';
+    const reminderName = query.get('note')?.slice(0, 120) ?? '';
+    const reminderBudgetId = query.get('budget_id') ?? '';
     setAccountId('');
-    setAmount('0');
+    setAmount(reminderAmount || '0');
     setDate(today);
     setNote('');
-    setSplits([emptySplit()]);
+    setSplits(reminderName || reminderBudgetId || reminderAmount
+      ? [{ itemName: reminderName, budgetId: reminderBudgetId, amount: reminderAmount || '0' }]
+      : [emptySplit()]);
     setTransactionKey(crypto.randomUUID());
     setLoadedDraftKey(draftStorageKey);
+    if (query.has('amount') || query.has('note') || query.has('budget_id')) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+    }
   }, [draftStorageKey]);
 
   const draftPayload = useMemo<TransactionPayload>(() => ({ accountId, amount, date, note, splits }), [accountId, amount, date, note, splits]);
