@@ -82,7 +82,7 @@
 
 | ID | Tugas | Status | Keputusan | Bukti atau kendala |
 | --- | --- | --- | --- | --- |
-| [BU-28](PLAN.md#bu-28-tinjau-hasil-ocr-sebelum-mencatat) | Input item suara atau scan struk, tinjau dan alokasikan ke budget | Implementasi lokal | K13 | Chat suara lokal mengisi beberapa item dari satu ucapan; item memiliki budget per baris dan dijurnal dalam satu transaksi atomik. Jalur OCR tetap tersedia. Uji parser/RPC dan migration lokal lulus; pengenalan suara perangkat nyata dan migration remote belum diuji/diterapkan. |
+| [BU-28](PLAN.md#bu-28-tinjau-hasil-ocr-sebelum-mencatat) | Input item suara atau scan struk, tinjau dan alokasikan ke budget | Implementasi lokal | K13 | Chat suara lokal mengisi beberapa item dari satu ucapan; budget item boleh kosong saat nama budget tidak dikenal, disertai pemberitahuan. Semua item dijurnal dalam satu transaksi atomik. Jalur OCR tetap tersedia. Migration tambahan lokal diuji; penerapan remote belum dikonfirmasi. |
 | [BU-29](PLAN.md#bu-29-simpan-atau-hapus-foto-struk-privat) | Simpan atau hapus foto struk privat | Menunggu | — | — |
 | [BU-30](PLAN.md#bu-30-baca-laporan-satu-atau-beberapa-workspace) | Baca laporan satu atau beberapa workspace | Menunggu | — | — |
 | [BU-31](PLAN.md#bu-31-ekspor-laporan-terotorisasi) | Ekspor laporan terotorisasi | Menunggu | — | — |

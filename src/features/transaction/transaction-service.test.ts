@@ -70,18 +70,19 @@ describe('transaction history service', () => {
     });
   });
 
-  it('posts several spoken items with their per-item budgets through the dedicated voice RPC', async () => {
+  it('posts several spoken items with optional budgets through the dedicated voice RPC', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
     const service = createTransactionService(() => ({ rpc }) as unknown as SupabaseClient);
 
     await service.postVoice('workspace-id', {
       accountId: 'account-id',
-      amount: '30000',
+      amount: '35000',
       date: '2026-12-23',
       key: 'voice-idempotency-key',
       items: [
         { label: 'Indomie goreng', amount: '10000', budgetId: 'food-budget' },
         { label: 'Minyak goreng', amount: '20000', budgetId: 'kitchen-budget' },
+        { label: 'Roti', amount: '5000', budgetId: null },
       ],
     });
 
@@ -89,12 +90,13 @@ describe('transaction history service', () => {
       p_request: {
         workspace_id: 'workspace-id',
         account_id: 'account-id',
-        amount: '30000',
+        amount: '35000',
         effective_date: '2026-12-23',
         idempotency_key: 'voice-idempotency-key',
         items: [
           { label: 'Indomie goreng', amount: '10000', budget_id: 'food-budget' },
           { label: 'Minyak goreng', amount: '20000', budget_id: 'kitchen-budget' },
+          { label: 'Roti', amount: '5000', budget_id: null },
         ],
       },
     });

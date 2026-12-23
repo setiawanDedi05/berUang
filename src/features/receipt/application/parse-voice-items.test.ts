@@ -19,6 +19,7 @@ describe('parseSpokenItems', () => {
         { label: 'minyak goreng', amount: '20000', budgetId: 'kitchen' },
       ],
       errors: [],
+      warnings: [],
     });
   });
 
@@ -33,6 +34,7 @@ describe('parseSpokenItems', () => {
         { label: 'produk c', amount: '5000', budgetId: 'food' },
       ],
       errors: [],
+      warnings: [],
     });
   });
 
@@ -47,9 +49,25 @@ describe('parseSpokenItems', () => {
     ).items).toEqual([{ label: 'Minyak', amount: '120000', budgetId: 'kitchen' }]);
   });
 
-  it('reports missing budgets or money without dropping corrected items silently', () => {
+  it('keeps an item without a budget and reports an unrecognized budget', () => {
     const result = parseSpokenItems('Roti dua ribu dari budget Tidak Ada', budgets);
-    expect(result.items).toEqual([]);
-    expect(result.errors[0]).toContain('tidak ditemukan');
+    expect(result.items).toEqual([{ label: 'Roti', amount: '2000', budgetId: null, budgetWarning: 'Budget “Tidak Ada” tidak ditemukan. Item ini akan dicatat tanpa budget.' }]);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings[0]).toContain('Budget “Tidak Ada” tidak ditemukan');
+  });
+
+  it('keeps known and unknown budget products from one recording', () => {
+    expect(parseSpokenItems(
+      'Produk A 5000 dari Makan, Produk B 10000 dari Primer, Produk C 5000 dari Budget Tidak Ada',
+      budgets,
+    )).toMatchObject({
+      items: [
+        { label: 'Produk A', amount: '5000', budgetId: 'food' },
+        { label: 'Produk B', amount: '10000', budgetId: 'primary' },
+        { label: 'Produk C', amount: '5000', budgetId: null },
+      ],
+      errors: [],
+      warnings: ['Budget “Tidak Ada” tidak ditemukan. Item ini akan dicatat tanpa budget.'],
+    });
   });
 });

@@ -3,12 +3,14 @@ import type { Budget } from '@/features/budget';
 export interface SpokenItem {
   label: string;
   amount: string;
-  budgetId: string;
+  budgetId: string | null;
+  budgetWarning?: string;
 }
 
 export interface SpokenItemsResult {
   items: SpokenItem[];
   errors: string[];
+  warnings: string[];
 }
 
 const numberWords: Record<string, number> = {
@@ -102,41 +104,56 @@ function escapeRegExp(value: string): string {
 
 export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'name'>[]): SpokenItemsResult {
   const errors: string[] = [];
+  const warnings: string[] = [];
   const names = [...budgets].sort((a, b) => b.name.length - a.name.length);
-  if (!names.length) return { items: [], errors: ['Buat budget terlebih dahulu.'] };
   const budgetPattern = names.map((budget) => escapeRegExp(budget.name)).join('|');
-  const pattern = new RegExp(`\\bdari\\s+(?:budget\\s+)?(${budgetPattern})(?=$|[\\s,.!?;])`, 'giu');
+  const pattern = budgetPattern
+    ? new RegExp(`\\bdari\\s+(?:budget\\s+)?(${budgetPattern})(?=$|[\\s,.!?;])`, 'giu')
+    : null;
   const items: SpokenItem[] = [];
-  let cursor = 0;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
-    const segment = text.slice(cursor, match.index)
-      .replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '')
-      .replace(/[,.!?;\s]+$/, '')
-      .trim();
-    const budget = names.find((item) => item.name.toLocaleLowerCase('id-ID') === match![1]!.toLocaleLowerCase('id-ID'));
-    const parsed = parseAmountSuffix(segment);
-    if (!budget) {
-      errors.push(`Budget “${match[1]}” tidak ditemukan.`);
-    } else if (!parsed) {
-      errors.push(`Nominal untuk item “${segment || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum menyebut budget.`);
+  const addItem = (segment: string, budget: Pick<Budget, 'id' | 'name'> | null, unknownBudget?: string) => {
+    const parsed = parseAmountSuffix(segment.replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim());
+    if (!parsed) {
+      errors.push(`Nominal untuk item “${segment.trim() || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum menyebut budget.`);
     } else if (parsed.label.length > 120) {
       errors.push('Nama item maksimal 120 karakter.');
     } else {
-      items.push({ label: parsed.label, amount: parsed.amount, budgetId: budget.id });
+      const budgetWarning = unknownBudget ? `Budget “${unknownBudget}” tidak ditemukan. Item ini akan dicatat tanpa budget.` : undefined;
+      items.push({ label: parsed.label, amount: parsed.amount, budgetId: budget?.id ?? null, ...(budgetWarning ? { budgetWarning } : {}) });
+      if (budgetWarning) warnings.push(budgetWarning);
     }
-    cursor = pattern.lastIndex;
-  }
-  if (cursor === 0) {
-    const unknownBudget = text.match(/\bdari\s+(?:budget\s+)?([^,.!?;]+)\s*$/i)?.[1]?.trim();
-    if (unknownBudget) {
-      errors.push(`Budget “${unknownBudget}” tidak ditemukan.`);
-    } else {
-      errors.push('Gunakan pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan.');
+  };
+
+  const parseUnknown = (segment: string) => {
+    const unknown = segment.match(/\bdari\s+(?:budget\s+)?([^,.!?;]+)\s*$/i);
+    if (!unknown || unknown.index === undefined) return false;
+    addItem(segment.slice(0, unknown.index), null, unknown[1]!.trim());
+    return true;
+  };
+
+  const clauses = text.split(/[;,!?]+/).map((clause) => clause.trim()).filter(Boolean);
+  if (!clauses.length) errors.push('Ucapkan minimal satu nama barang, nominal, dan budget.');
+  for (const clause of clauses) {
+    let cursor = 0;
+    let foundKnownBudget = false;
+    if (pattern) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(clause)) !== null) {
+        foundKnownBudget = true;
+        const segment = clause.slice(cursor, match.index).replace(/[,.!?;\s]+$/, '').trim();
+        const budget = names.find((item) => item.name.toLocaleLowerCase('id-ID') === match![1]!.toLocaleLowerCase('id-ID')) ?? null;
+        addItem(segment, budget);
+        cursor = pattern.lastIndex;
+      }
+    }
+    const leftover = clause.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
+    if (leftover && !parseUnknown(leftover)) {
+      errors.push(foundKnownBudget
+        ? `Bagian “${leftover}” belum punya frasa budget yang dikenali.`
+        : 'Gunakan pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan.');
     }
   }
-  const leftover = text.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
-  if (leftover) errors.push(`Bagian “${leftover}” belum punya frasa budget. Ulangi pola lengkap untuk setiap item.`);
-  if (items.length > 50) return { items: [], errors: ['Maksimal 50 item per transaksi suara.'] };
-  return { items, errors };
+  if (items.length > 50) return { items: [], errors: ['Maksimal 50 item per transaksi suara.'], warnings: [] };
+  return { items, errors, warnings };
 }

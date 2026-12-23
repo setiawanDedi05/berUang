@@ -37,6 +37,35 @@ END $$;
 
 DO $$
 DECLARE
+  v_tx uuid;
+  v_unbudgeted_count integer;
+BEGIN
+  SELECT transaction_id INTO v_tx FROM public.post_voice_transaction(jsonb_build_object(
+    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+    'account_id', '22222222-aaaa-4222-8222-222222222222',
+    'amount', '5', 'effective_date', '2026-12-20', 'idempotency_key', 'bu28-voice-no-budget',
+    'items', jsonb_build_array(jsonb_build_object('label', 'Produk tanpa budget', 'amount', '5', 'budget_id', NULL))
+  ));
+  SELECT count(*) INTO v_unbudgeted_count FROM public.transaction_splits
+  WHERE transaction_id = v_tx AND item_name = 'Produk tanpa budget' AND budget_id IS NULL AND category_id IS NULL;
+  IF v_tx IS NULL OR v_unbudgeted_count <> 1 THEN RAISE EXCEPTION 'voice item without a budget was not retained'; END IF;
+END $$;
+
+DO $$
+BEGIN
+  PERFORM public.post_transaction(jsonb_build_object(
+    'workspace_id', '11111111-aaaa-4111-8111-111111111111',
+    'account_id', '22222222-aaaa-4222-8222-222222222222',
+    'type', 'expense', 'amount', '5', 'effective_date', '2026-12-20', 'idempotency_key', 'bu28-manual-no-budget-item',
+    'splits', jsonb_build_array(jsonb_build_object('category_id', NULL, 'budget_id', NULL, 'item_name', 'Produk manual', 'amount', '5'))
+  ));
+  RAISE EXCEPTION 'manual unbudgeted item bypassed voice validation';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'INVALID_SPLIT' THEN RAISE; END IF;
+END $$;
+
+DO $$
+DECLARE
   v_budget uuid;
 BEGIN
   SELECT id INTO v_budget FROM public.budgets

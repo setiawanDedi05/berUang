@@ -165,7 +165,7 @@ export function createTransactionService(getClient: () => SupabaseClient | null)
       amount: string;
       date: string;
       key: string;
-      items: { label: string; amount: string; budgetId: string }[];
+      items: { label: string; amount: string; budgetId: string | null }[];
     }) {
       const client = getClient();
       if (!client) throw new Error('Konfigurasi layanan belum tersedia.');

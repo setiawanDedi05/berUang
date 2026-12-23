@@ -65,7 +65,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
 
   const activeAccounts = useMemo(() => accounts.filter((account) => !account.archivedAt), [accounts]);
   const total = useMemo(() => items.reduce((sum, item) => /^\d+$/.test(item.amount) ? sum + BigInt(item.amount) : sum, 0n), [items]);
-  const invalidItems = items.some((item) => !item.label.trim() || !/^\d+$/.test(item.amount) || BigInt(item.amount || '0') <= 0n || !item.budgetId);
+  const invalidItems = items.some((item) => !item.label.trim() || !/^\d+$/.test(item.amount) || BigInt(item.amount || '0') <= 0n);
 
   const loadOptions = useCallback(async () => {
     if (!active) return;
@@ -114,7 +114,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
     setRetryPending(false);
     setConversation((messages) => [...messages, {
       role: 'assistant',
-      text: `Saya tambahkan ${result.items.length} item. Periksa nama, nominal, dan budget sebelum menyimpan satu transaksi.`,
+      text: `Saya tambahkan ${result.items.length} item. Periksa nama dan nominal sebelum menyimpan satu transaksi.${result.warnings.length ? ` ${result.warnings.join(' ')}` : ''}`,
     }]);
     if (fromSpeech) setSpeechStatus('Ucapan sudah diproses di perangkat.');
   }
@@ -252,7 +252,8 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
                   <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold">Item {index + 1}</h4><Button type="button" variant="ghost" size="sm" disabled={retryPending} aria-label={`Hapus item ${index + 1}`} onClick={() => setItems((current) => current.filter((candidate) => candidate.id !== item.id))}><Trash2 aria-hidden="true" /> Hapus</Button></div>
                   <Input disabled={retryPending} label="Nama barang" value={item.label} maxLength={120} onChange={(event) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, label: event.target.value } : candidate))} />
                   <Input disabled={retryPending} label="Harga" inputMode="numeric" value={formatMoney(item.amount)} onChange={(event) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, amount: amountFromInput(event.target.value) } : candidate))} />
-                  <Select disabled={retryPending} label="Budget item" value={item.budgetId} onValueChange={(budgetId) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, budgetId } : candidate))} placeholder="Pilih satu budget" options={budgets.map((budget) => ({ value: budget.id, label: budget.name }))} />
+                  <Select disabled={retryPending} label="Budget item (opsional)" value={item.budgetId ?? ''} onValueChange={(budgetId) => setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, budgetId: budgetId || null, budgetWarning: undefined } : candidate))} placeholder="Tanpa budget" options={budgets.map((budget) => ({ value: budget.id, label: budget.name }))} />
+                  {item.budgetWarning && !item.budgetId ? <p role="status" className="text-sm text-muted-foreground">{item.budgetWarning}</p> : null}
                 </Card>
               ))}
 
