@@ -51,7 +51,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
   const [items, setItems] = useState<VoiceItemDraft[]>([]);
   const [pendingVoice, setPendingVoice] = useState<{ id: string; text: string }[]>([]);
   const [conversation, setConversation] = useState<{ role: 'assistant' | 'user'; text: string }[]>([
-    { role: 'assistant', text: 'Ceritakan satu atau beberapa item. Ulangi pola “nama barang, nominal, dari budget nama budget” untuk setiap barang. Contoh: “indomie goreng sepuluh ribu dari budget makan, minyak goreng dua puluh ribu dari budget dapur”.' },
+    { role: 'assistant', text: 'Sebut satu atau beberapa barang dalam satu rekaman. Ulangi pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan. Contoh: “indomie goreng sepuluh ribu dari makan, minyak goreng dua puluh ribu dari dapur”.' },
   ]);
   const [speechStatus, setSpeechStatus] = useState('');
   const [speechError, setSpeechError] = useState('');
@@ -218,7 +218,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
             ))}
             {speechStatus ? <p className="text-xs text-muted-foreground" aria-live="polite">{speechStatus}</p> : null}
             <div className="mt-2 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center">
-              <p className="flex-1 text-xs text-muted-foreground">{listening ? 'Merekam... tekan mikrofon lagi untuk mengakhiri.' : 'Ucapkan nama barang, nominal, lalu budget untuk setiap barang. Audio diproses di perangkat dan tidak disimpan.'}</p>
+              <p className="flex-1 text-xs text-muted-foreground">{listening ? 'Merekam... tekan mikrofon lagi untuk mengakhiri.' : 'Dalam satu rekaman, sebut nama barang, nominal, dan budget setiap barang. Audio diproses di perangkat dan tidak disimpan.'}</p>
               <Button
                 type="button"
                 size="icon"

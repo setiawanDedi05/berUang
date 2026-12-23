@@ -105,7 +105,7 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
   const names = [...budgets].sort((a, b) => b.name.length - a.name.length);
   if (!names.length) return { items: [], errors: ['Buat budget terlebih dahulu.'] };
   const budgetPattern = names.map((budget) => escapeRegExp(budget.name)).join('|');
-  const pattern = new RegExp(`\\bdari\\s+budget\\s+(${budgetPattern})(?=$|[,.!?;]|\\s+(?:dan|lalu|kemudian)\\b)`, 'giu');
+  const pattern = new RegExp(`\\bdari\\s+(?:budget\\s+)?(${budgetPattern})(?=$|[\\s,.!?;])`, 'giu');
   const items: SpokenItem[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -119,7 +119,7 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     if (!budget) {
       errors.push(`Budget “${match[1]}” tidak ditemukan.`);
     } else if (!parsed) {
-      errors.push(`Nominal untuk item “${segment || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum “dari budget”.`);
+      errors.push(`Nominal untuk item “${segment || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum menyebut budget.`);
     } else if (parsed.label.length > 120) {
       errors.push('Nama item maksimal 120 karakter.');
     } else {
@@ -128,11 +128,11 @@ export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'nam
     cursor = pattern.lastIndex;
   }
   if (cursor === 0) {
-    const unknownBudget = text.match(/\bdari\s+budget\s+([^,.!?;]+)\s*$/i)?.[1]?.trim();
+    const unknownBudget = text.match(/\bdari\s+(?:budget\s+)?([^,.!?;]+)\s*$/i)?.[1]?.trim();
     if (unknownBudget) {
       errors.push(`Budget “${unknownBudget}” tidak ditemukan.`);
     } else {
-      errors.push('Gunakan pola “nama barang, nominal, dari budget nama budget”.');
+      errors.push('Gunakan pola “nama barang, nominal, dari nama budget” untuk setiap barang. Kata “budget” boleh disebut atau dihilangkan.');
     }
   }
   const leftover = text.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
