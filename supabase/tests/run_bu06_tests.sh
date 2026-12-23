@@ -68,6 +68,15 @@ done
   -v ON_ERROR_STOP=1 -f supabase/tests/0007_bu11_budgets.sql >/dev/null
 
 "$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
+  -v ON_ERROR_STOP=1 -f supabase/tests/0008_bu25_savings.sql >/dev/null
+
+"$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
+  -v ON_ERROR_STOP=1 -f supabase/tests/0009_bu26_reminders.sql >/dev/null
+
+"$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
+  -v ON_ERROR_STOP=1 -f supabase/tests/0010_bu27_inbox.sql >/dev/null
+
+"$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
   -v ON_ERROR_STOP=1 <<'SQL'
 SELECT set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
 SELECT * FROM public.post_transaction(jsonb_build_object(
@@ -100,4 +109,4 @@ if [[ "$RACE_A_STATUS" -ne 0 && "$RACE_B_STATUS" -ne 0 ]]; then
   exit 1
 fi
 
-echo "BU-06/BU-07/BU-09/BU-10/BU-11 database tests passed: retry, overflow, reconciliation, period coverage, budgets, allocation limits and ACL."
+echo "BU-06/BU-07/BU-09/BU-10/BU-11/BU-25/BU-26/BU-27 database tests passed: retry, overflow, reconciliation, budget, savings, reminders, inbox and ACL."

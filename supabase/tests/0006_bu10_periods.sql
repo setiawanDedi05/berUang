@@ -113,12 +113,7 @@ SELECT * FROM public.post_transaction(jsonb_build_object(
   'type', 'income',
   'amount', '1',
   'effective_date', '2027-01-15',
-  'idempotency_key', 'bu10-covered-date',
-  'splits', jsonb_build_array(jsonb_build_object(
-    'category_id', '44444444-aaaa-4444-8444-444444444444',
-    'budget_id', NULL,
-    'amount', '1'
-  ))
+  'idempotency_key', 'bu10-covered-date', 'splits', '[]'::jsonb
 ));
 
 SELECT * FROM public.post_transaction(jsonb_build_object(
@@ -138,12 +133,7 @@ BEGIN
     'type', 'income',
     'amount', '1',
     'effective_date', '2027-03-01',
-    'idempotency_key', 'bu10-uncovered-date',
-    'splits', jsonb_build_array(jsonb_build_object(
-      'category_id', '44444444-aaaa-4444-8444-444444444444',
-      'budget_id', NULL,
-      'amount', '1'
-    ))
+    'idempotency_key', 'bu10-uncovered-date', 'splits', '[]'::jsonb
   ));
   RAISE EXCEPTION 'transaction outside a period was accepted';
 EXCEPTION WHEN OTHERS THEN
