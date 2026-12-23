@@ -69,3 +69,5 @@ Rujukan teknis meliputi [interaksi](DESIGN.md#interaksi-utama), [RLS](DATABASE.m
 **Klarifikasi BU-28, 23 Desember 2026** — Jika nominal satu produk tidak terdengar, tampilkan Rp0 dengan peringatan dan pertahankan produk lain yang berhasil dibaca. Nominal Rp0 harus dikoreksi sebelum posting karena nominal nol tidak membentuk baris jurnal yang valid.
 
 **Klarifikasi BU-28, 24 Desember 2026** — Selain voice note, composer chat menerima teks dengan format “nama barang - nominal - nama budget”. Teks dan suara memakai pemetaan item, peringatan, review dan konfirmasi transaksi yang sama; mikrofon tetap tersedia di kanan composer.
+
+**Klarifikasi BU-28, 24 Desember 2026** — Pengenalan lokal diprioritaskan. Jika tidak tersedia, browser boleh memakai layanan speech recognition standar; beri tahu pengguna bahwa audio dapat diproses online. berUang tidak menyimpan audio maupun transkrip.

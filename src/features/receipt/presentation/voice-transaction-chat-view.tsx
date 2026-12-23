@@ -151,7 +151,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
       setListening(true);
     } catch (cause) {
       setSpeechStatus('');
-      setSpeechError(cause instanceof Error ? cause.message : 'Suara lokal tidak tersedia. Coba peramban dengan dukungan pengenalan suara lokal.');
+      setSpeechError(cause instanceof Error ? cause.message : 'Suara belum tersedia. Pastikan browser mendukung pengenalan suara.');
     }
   }
 
@@ -263,6 +263,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
                 {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground">Jika mode lokal tidak tersedia, browser dapat memproses audio secara online.</p>
             {speechError ? <Alert title="Ucapan belum diproses">{speechError}</Alert> : null}
           </Card>
 

@@ -46,22 +46,24 @@ declare global {
   }
 }
 
-export async function startLocalIndonesianSpeech(callbacks: VoiceSpeechCallbacks): Promise<() => void> {
+export async function startIndonesianSpeech(callbacks: VoiceSpeechCallbacks): Promise<() => void> {
   const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-  if (!Recognition || !('processLocally' in Recognition.prototype) || !Recognition.available || !Recognition.install) {
-    throw new Error('Peramban ini belum mendukung pengenalan suara lokal.');
-  }
+  if (!Recognition) throw new Error('Browser ini belum menyediakan pengenalan suara. Coba Chrome versi terbaru.');
 
-  const options: LocalSpeechOptions = { langs: ['id-ID'], processLocally: true };
-  let availability = await Recognition.available(options);
-  if (availability === 'downloadable') {
-    callbacks.onStatus('Menyiapkan paket bahasa Indonesia di perangkat...');
-    const installed = await Recognition.install(options);
-    if (!installed) throw new Error('Paket suara Indonesia belum tersedia di perangkat.');
-    availability = await Recognition.available(options);
-  }
-  if (availability !== 'available') {
-    throw new Error('Paket pengenalan suara lokal bahasa Indonesia belum tersedia.');
+  let processLocally = false;
+  if ('processLocally' in Recognition.prototype && Recognition.available && Recognition.install) {
+    try {
+      const options: LocalSpeechOptions = { langs: ['id-ID'], processLocally: true };
+      let availability = await Recognition.available(options);
+      if (availability === 'downloadable') {
+        callbacks.onStatus('Menyiapkan paket bahasa Indonesia di perangkat...');
+        const installed = await Recognition.install(options);
+        availability = installed ? await Recognition.available(options) : 'unavailable';
+      }
+      processLocally = availability === 'available';
+    } catch {
+      processLocally = false;
+    }
   }
 
   const recognition = new Recognition();
@@ -69,7 +71,7 @@ export async function startLocalIndonesianSpeech(callbacks: VoiceSpeechCallbacks
   recognition.continuous = true;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
-  recognition.processLocally = true;
+  if ('processLocally' in recognition) recognition.processLocally = processLocally;
   let transcript = '';
   recognition.onresult = (event) => {
     transcript = Array.from(event.results)
@@ -87,7 +89,16 @@ export async function startLocalIndonesianSpeech(callbacks: VoiceSpeechCallbacks
     if (transcript) callbacks.onTranscript(transcript);
     callbacks.onEnd();
   };
-  callbacks.onStatus('Silakan ucapkan item beserta nominal dan budgetnya, lalu tekan mikrofon lagi untuk selesai.');
-  recognition.start();
+  callbacks.onStatus(processLocally
+    ? 'Pengenalan suara berjalan di perangkat. Ucapkan item, lalu tekan mikrofon lagi untuk selesai.'
+    : 'Browser memakai layanan pengenalan suara online; audio dapat dikirim untuk transkripsi. Ucapkan item, lalu tekan mikrofon lagi untuk selesai.');
+  try {
+    recognition.start();
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
+      throw new Error('Izin mikrofon ditolak. Izinkan mikrofon untuk browser dan situs ini di pengaturan Android.');
+    }
+    throw cause;
+  }
   return () => recognition.stop();
 }
