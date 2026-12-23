@@ -131,7 +131,15 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
     setSpeechStatus('Memeriksa dukungan suara lokal...');
     try {
       stopSpeech.current = await startVoice({
-        onTranscript: (text) => processUtterance(text, true),
+        onTranscript: (text) => {
+          if (!periodReady || !budgets.length) {
+            setUtterance(text);
+            setSpeechStatus('Ucapan dikenali. Teksnya disimpan di kolom agar bisa diproses setelah periode dan budget tersedia.');
+            setSpeechError('Periode aktif atau budget belum tersedia. Atur periode dan budget terlebih dahulu; ucapan tidak akan hilang.');
+            return;
+          }
+          processUtterance(text, true);
+        },
         onStatus: setSpeechStatus,
         onError: setSpeechError,
         onEnd: () => {
@@ -218,7 +226,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
               className="field-control min-h-20 resize-y"
             />
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving || !budgets.length} onClick={() => void recordVoice()}>
+              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving} onClick={() => void recordVoice()}>
                 {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
                 {listening ? 'Berhenti merekam' : 'Ucapkan item'}
               </Button>
