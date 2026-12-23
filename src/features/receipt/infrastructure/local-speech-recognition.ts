@@ -66,17 +66,16 @@ export async function startLocalIndonesianSpeech(callbacks: VoiceSpeechCallbacks
 
   const recognition = new Recognition();
   recognition.lang = 'id-ID';
-  recognition.continuous = false;
+  recognition.continuous = true;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   recognition.processLocally = true;
+  let transcript = '';
   recognition.onresult = (event) => {
-    const transcript = Array.from(event.results)
-      .slice(event.resultIndex)
+    transcript = Array.from(event.results)
       .map((result) => result[0]?.transcript ?? '')
       .join(' ')
       .trim();
-    if (transcript) callbacks.onTranscript(transcript);
   };
   recognition.onerror = (event) => {
     const message = event.error === 'not-allowed'
@@ -84,8 +83,11 @@ export async function startLocalIndonesianSpeech(callbacks: VoiceSpeechCallbacks
       : 'Ucapan belum terbaca. Coba bicara lebih dekat ke mikrofon.';
     callbacks.onError(message);
   };
-  recognition.onend = callbacks.onEnd;
-  callbacks.onStatus('Silakan ucapkan item beserta nominal dan budgetnya.');
+  recognition.onend = () => {
+    if (transcript) callbacks.onTranscript(transcript);
+    callbacks.onEnd();
+  };
+  callbacks.onStatus('Silakan ucapkan item beserta nominal dan budgetnya, lalu tekan mikrofon lagi untuk selesai.');
   recognition.start();
   return () => recognition.stop();
 }

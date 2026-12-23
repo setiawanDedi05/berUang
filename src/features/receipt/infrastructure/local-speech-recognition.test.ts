@@ -45,11 +45,15 @@ describe('local Indonesian speech recognition', () => {
     const instance = FakeRecognition.latest!;
     expect(instance.processLocally).toBe(true);
     expect(instance.lang).toBe('id-ID');
+    expect(instance.continuous).toBe(true);
     expect(instance.start).toHaveBeenCalledOnce();
     instance.onresult?.({ resultIndex: 0, results: [{ length: 1, 0: { transcript: 'Indomie sepuluh ribu dari budget makan' } }] });
-    expect(transcript).toHaveBeenCalledWith('Indomie sepuluh ribu dari budget makan');
+    expect(transcript).not.toHaveBeenCalled();
     stop();
     expect(instance.stop).toHaveBeenCalledOnce();
+    instance.onend?.();
+    expect(transcript).toHaveBeenCalledWith('Indomie sepuluh ribu dari budget makan');
+    expect(end).toHaveBeenCalledOnce();
   });
 
   it('does not start a server-based recognizer when local speech is unavailable', async () => {

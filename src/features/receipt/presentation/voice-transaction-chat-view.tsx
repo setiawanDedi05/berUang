@@ -122,8 +122,8 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
   async function recordVoice() {
     if (retryPending || saving) return;
     if (listening) {
+      setSpeechStatus('Mengakhiri rekaman suara...');
       stopSpeech.current?.();
-      setListening(false);
       return;
     }
     setSpeechError('');
@@ -150,7 +150,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
       setListening(true);
     } catch (cause) {
       setSpeechStatus('');
-      setSpeechError(cause instanceof Error ? cause.message : 'Suara lokal tidak tersedia. Ketik pola item untuk melanjutkan.');
+      setSpeechError(cause instanceof Error ? cause.message : 'Suara lokal tidak tersedia. Coba peramban dengan dukungan pengenalan suara lokal.');
     }
   }
 
@@ -218,12 +218,20 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
             ))}
             {speechStatus ? <p className="text-xs text-muted-foreground" aria-live="polite">{speechStatus}</p> : null}
             <div className="mt-2 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center">
-              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving} onClick={() => void recordVoice()}>
+              <p className="flex-1 text-xs text-muted-foreground">{listening ? 'Merekam... tekan mikrofon lagi untuk mengakhiri.' : 'Ucapkan nama barang, nominal, lalu budget untuk setiap barang. Audio diproses di perangkat dan tidak disimpan.'}</p>
+              <Button
+                type="button"
+                size="icon"
+                className="size-14 rounded-full"
+                variant={listening ? 'destructive' : 'primary'}
+                aria-label={listening ? 'Akhiri rekaman suara' : 'Mulai rekaman suara'}
+                aria-pressed={listening}
+                title={listening ? 'Akhiri rekaman suara' : 'Mulai rekaman suara'}
+                disabled={retryPending || loading || saving}
+                onClick={() => void recordVoice()}
+              >
                 {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-                {listening ? 'Akhiri pesan suara' : 'Rekam pesan suara'}
               </Button>
-              {listening ? <span className="inline-flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite"><span className="size-2 animate-pulse rounded-full bg-destructive" /> Merekam pesan suara...</span> : null}
-              <p className="text-xs text-muted-foreground">Ucapkan nama barang, nominal, lalu budget untuk setiap barang. Suara diproses di perangkat; audio tidak disimpan.</p>
             </div>
             {speechError ? <Alert title="Ucapan belum diproses">{speechError}</Alert> : null}
           </Card>
