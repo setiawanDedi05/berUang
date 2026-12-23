@@ -80,6 +80,9 @@ done
   -v ON_ERROR_STOP=1 -f supabase/tests/0011_bu28_receipts.sql >/dev/null
 
 "$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
+  -v ON_ERROR_STOP=1 -f supabase/tests/0012_bu28_voice_items.sql >/dev/null
+
+"$PG_BIN_DIR/psql" -h "$TEST_PG_DIR" -p "$TEST_PG_PORT" -U postgres -d beruang_bu06_test \
   -v ON_ERROR_STOP=1 <<'SQL'
 SELECT set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
 SELECT * FROM public.post_transaction(jsonb_build_object(
@@ -112,4 +115,4 @@ if [[ "$RACE_A_STATUS" -ne 0 && "$RACE_B_STATUS" -ne 0 ]]; then
   exit 1
 fi
 
-echo "BU-06/BU-07/BU-09/BU-10/BU-11/BU-25/BU-26/BU-27/BU-28 database tests passed: retry, overflow, reconciliation, budget, savings, reminders, inbox, receipts and ACL."
+echo "BU-06/BU-07/BU-09/BU-10/BU-11/BU-25/BU-26/BU-27/BU-28 database tests passed: retry, overflow, reconciliation, budget, savings, reminders, inbox, receipts, voice items and ACL."

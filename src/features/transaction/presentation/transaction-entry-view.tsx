@@ -14,7 +14,7 @@ import {
   Select,
   Toast,
 } from '@/shared';
-import { ReceiptText } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { getSupabaseBrowserClient, listEncryptedOfflineRecords, notifyOfflineDraftsChanged, offlineSessionKey, putEncryptedOfflineRecord, registerDraftChecker } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { GuidedTour } from '@/features/onboarding';
@@ -522,7 +522,7 @@ export function TransactionEntryView({ type }: { type: 'income' | 'expense' }) {
               <h2 className="text-lg font-semibold">
                 {type === 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'}
               </h2>
-              {type === 'expense' ? <Link href="/transactions/receipt/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"><ReceiptText aria-hidden="true" className="size-4" /> Scan struk</Link> : null}
+              {type === 'expense' ? <Link href="/transactions/voice/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"><MessageCircle aria-hidden="true" className="size-4" /> Catat lewat suara</Link> : null}
             </div>
             <div className="mt-4 flex flex-col gap-4">
               {!online && !offlineEncryptionKey ? <Alert title="PIN diperlukan untuk draf offline">Aktifkan PIN aplikasi saat online agar draf dapat disimpan terenkripsi di perangkat.</Alert> : null}

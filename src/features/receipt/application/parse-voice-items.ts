@@ -1,0 +1,142 @@
+import type { Budget } from '@/features/budget';
+
+export interface SpokenItem {
+  label: string;
+  amount: string;
+  budgetId: string;
+}
+
+export interface SpokenItemsResult {
+  items: SpokenItem[];
+  errors: string[];
+}
+
+const numberWords: Record<string, number> = {
+  se: 1,
+  seratus: 100,
+  seribu: 1_000,
+  satu: 1,
+  dua: 2,
+  tiga: 3,
+  empat: 4,
+  lima: 5,
+  enam: 6,
+  tujuh: 7,
+  delapan: 8,
+  sembilan: 9,
+  sepuluh: 10,
+  sebelas: 11,
+  nol: 0,
+};
+
+function parseSmallNumber(words: string[]): number | null {
+  if (!words.length) return 0;
+  if (words.length === 1) {
+    const numeric = Number(words[0]);
+    if (/^\d+$/.test(words[0]!) && Number.isSafeInteger(numeric)) return numeric;
+    return numberWords[words[0]!] ?? null;
+  }
+  const ratus = words.indexOf('ratus');
+  if (ratus >= 0) {
+    const prefix = parseSmallNumber(words.slice(0, ratus));
+    const suffix = parseSmallNumber(words.slice(ratus + 1));
+    return prefix === null || suffix === null || prefix < 1 || prefix > 9 ? null : prefix * 100 + suffix;
+  }
+  const puluh = words.indexOf('puluh');
+  if (puluh >= 0) {
+    const prefix = parseSmallNumber(words.slice(0, puluh));
+    const suffix = parseSmallNumber(words.slice(puluh + 1));
+    return prefix === null || suffix === null || prefix < 1 || prefix > 9 || suffix > 9 ? null : prefix * 10 + suffix;
+  }
+  const belas = words.indexOf('belas');
+  if (belas >= 0) {
+    const prefix = parseSmallNumber(words.slice(0, belas));
+    return prefix === null || prefix < 1 || prefix > 9 ? null : prefix + 10;
+  }
+  return null;
+}
+
+function parseAmountWords(words: string[]): number | null {
+  if (!words.length) return null;
+  const juta = words.indexOf('juta');
+  if (juta >= 0) {
+    const prefix = parseSmallNumber(words.slice(0, juta));
+    const rest = words.slice(juta + 1);
+    const suffix = rest.length ? parseAmountWords(rest) : 0;
+    return prefix === null || suffix === null ? null : prefix * 1_000_000 + suffix;
+  }
+  const ribu = words.indexOf('ribu');
+  if (ribu >= 0) {
+    const prefix = parseSmallNumber(words.slice(0, ribu));
+    const rest = words.slice(ribu + 1);
+    const suffix = rest.length ? parseAmountWords(rest) : 0;
+    return prefix === null || suffix === null ? null : prefix * 1_000 + suffix;
+  }
+  return parseSmallNumber(words);
+}
+
+function parseAmountSuffix(segment: string): { label: string; amount: string } | null {
+  const numeric = segment.match(/(?:rp\s*)?([0-9][0-9.,]*)\s*(?:rupiah)?\s*$/i);
+  if (numeric && numeric.index !== undefined) {
+    const amount = numeric[1]!.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+    const label = segment.slice(0, numeric.index).replace(/[,:-]+\s*$/, '').trim();
+    if (label && amount && BigInt(amount) > 0n) return { label, amount };
+  }
+
+  const cleaned = segment.trim().replace(/\s+rupiah\s*$/i, '');
+  const words = cleaned.toLowerCase().replace(/\bseratus\b/g, 'se ratus').replace(/\bseribu\b/g, 'se ribu').split(/\s+/);
+  const allowed = new Set([...Object.keys(numberWords), 'ratus', 'puluh', 'belas', 'ribu', 'juta']);
+  for (let start = 0; start < words.length; start += 1) {
+    const suffix = words.slice(start).map((word) => word.replace(/[,.:]+$/, ''));
+    if (!suffix.every((word) => allowed.has(word) || /^\d+$/.test(word))) continue;
+    const amount = parseAmountWords(suffix);
+    const label = cleaned.split(/\s+/).slice(0, start).join(' ').replace(/[,;:-]+\s*$/, '').trim();
+    if (amount && amount > 0 && Number.isSafeInteger(amount) && label) return { label, amount: String(amount) };
+  }
+  return null;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function parseSpokenItems(text: string, budgets: Pick<Budget, 'id' | 'name'>[]): SpokenItemsResult {
+  const errors: string[] = [];
+  const names = [...budgets].sort((a, b) => b.name.length - a.name.length);
+  if (!names.length) return { items: [], errors: ['Buat budget terlebih dahulu.'] };
+  const budgetPattern = names.map((budget) => escapeRegExp(budget.name)).join('|');
+  const pattern = new RegExp(`\\bdari\\s+budget\\s+(${budgetPattern})(?=$|[,.!?;]|\\s+(?:dan|lalu|kemudian)\\b)`, 'giu');
+  const items: SpokenItem[] = [];
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const segment = text.slice(cursor, match.index)
+      .replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '')
+      .replace(/[,.!?;\s]+$/, '')
+      .trim();
+    const budget = names.find((item) => item.name.toLocaleLowerCase('id-ID') === match![1]!.toLocaleLowerCase('id-ID'));
+    const parsed = parseAmountSuffix(segment);
+    if (!budget) {
+      errors.push(`Budget “${match[1]}” tidak ditemukan.`);
+    } else if (!parsed) {
+      errors.push(`Nominal untuk item “${segment || 'tanpa nama'}” belum terbaca. Ucapkan nominal sebelum “dari budget”.`);
+    } else if (parsed.label.length > 120) {
+      errors.push('Nama item maksimal 120 karakter.');
+    } else {
+      items.push({ label: parsed.label, amount: parsed.amount, budgetId: budget.id });
+    }
+    cursor = pattern.lastIndex;
+  }
+  if (cursor === 0) {
+    const unknownBudget = text.match(/\bdari\s+budget\s+([^,.!?;]+)\s*$/i)?.[1]?.trim();
+    if (unknownBudget) {
+      errors.push(`Budget “${unknownBudget}” tidak ditemukan.`);
+    } else {
+      errors.push('Gunakan pola “nama barang, nominal, dari budget nama budget”.');
+    }
+  }
+  const leftover = text.slice(cursor).replace(/^\s*(?:(?:dan|lalu|kemudian)\s+|[,;.!?]\s*)+/i, '').trim();
+  if (leftover) errors.push(`Bagian “${leftover}” belum punya frasa budget. Ulangi pola lengkap untuk setiap item.`);
+  if (items.length > 50) return { items: [], errors: ['Maksimal 50 item per transaksi suara.'] };
+  return { items, errors };
+}

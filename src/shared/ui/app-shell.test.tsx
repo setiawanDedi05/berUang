@@ -16,17 +16,17 @@ vi.mock('next/link', () => ({
 }));
 
 describe('AppShell receipt chat action', () => {
-  it('shows an accessible floating chat action to open receipt scanning', () => {
+  it('shows an accessible floating chat action to open voice transaction entry', () => {
     pathname.value = '/';
     render(<AppShell title="Beranda">Isi halaman</AppShell>);
 
-    expect(screen.getByRole('link', { name: 'Buka chat scan struk' })).toHaveAttribute('href', '/transactions/receipt/');
+    expect(screen.getByRole('link', { name: 'Buka chat catat transaksi dengan suara' })).toHaveAttribute('href', '/transactions/voice/');
   });
 
-  it('hides the floating action while the receipt chat is open', () => {
-    pathname.value = '/transactions/receipt/';
+  it('hides the floating action while the voice chat is open', () => {
+    pathname.value = '/transactions/voice/';
     render(<AppShell title="Catat dari struk">Isi chat</AppShell>);
 
-    expect(screen.queryByRole('link', { name: 'Buka chat scan struk' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Buka chat catat transaksi dengan suara' })).not.toBeInTheDocument();
   });
 });

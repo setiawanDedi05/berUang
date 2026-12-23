@@ -160,6 +160,31 @@ export function createTransactionService(getClient: () => SupabaseClient | null)
       });
       if (error) throw error;
     },
+    async postVoice(workspaceId: string, input: {
+      accountId: string;
+      amount: string;
+      date: string;
+      key: string;
+      items: { label: string; amount: string; budgetId: string }[];
+    }) {
+      const client = getClient();
+      if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+      const { error } = await client.rpc('post_voice_transaction', {
+        p_request: {
+          workspace_id: workspaceId,
+          account_id: input.accountId,
+          amount: input.amount,
+          effective_date: input.date,
+          idempotency_key: input.key,
+          items: input.items.map((item) => ({
+            label: item.label.trim(),
+            amount: item.amount,
+            budget_id: item.budgetId,
+          })),
+        },
+      });
+      if (error) throw error;
+    },
     async transfer(
       workspaceId: string,
       input: {

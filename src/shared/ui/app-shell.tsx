@@ -154,11 +154,11 @@ export function AppShell({
         </main>
       </div>
 
-      {!pathname.startsWith('/transactions/receipt') ? (
+      {!pathname.startsWith('/transactions/voice') ? (
         <Link
-          href="/transactions/receipt/"
-          aria-label="Buka chat scan struk"
-          title="Chat scan struk"
+          href="/transactions/voice/"
+          aria-label="Buka chat catat transaksi dengan suara"
+          title="Chat catat transaksi dengan suara"
           className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 lg:bottom-6 lg:right-6"
         >
           <MessageCircle className="size-6" aria-hidden="true" />
