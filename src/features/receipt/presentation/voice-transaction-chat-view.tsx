@@ -218,7 +218,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
               className="field-control min-h-20 resize-y"
             />
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant={listening ? 'destructive' : 'secondary'} disabled={!online || retryPending || loading || !budgets.length} onClick={() => void recordVoice()}>
+              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving || !budgets.length} onClick={() => void recordVoice()}>
                 {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
                 {listening ? 'Berhenti merekam' : 'Ucapkan item'}
               </Button>
