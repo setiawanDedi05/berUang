@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, CheckCircle2, LoaderCircle, Plus, ReceiptText, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, LoaderCircle, Paperclip, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import {
   Alert,
   AppShell,
@@ -242,8 +242,7 @@ export function ReceiptChatView({ readImage }: {
           {!loadingOptions && periodReady && !budgets.length ? <Alert title="Budget belum tersedia">Buat budget terlebih dahulu. Setiap produk dari struk wajib masuk ke satu budget.</Alert> : null}
 
           {!draft.items.length && !scanning ? (
-            <Card className="flex flex-col items-center gap-3 text-center">
-              <p className="max-w-md text-sm text-muted-foreground">Pilih foto struk dari kamera atau galeri. Format gambar JPEG, PNG, WEBP, dan HEIC yang didukung browser.</p>
+            <Card className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-3 border shadow-lg lg:bottom-4">
               <input
                 ref={inputRef}
                 type="file"
@@ -257,12 +256,16 @@ export function ReceiptChatView({ readImage }: {
                   event.currentTarget.value = '';
                 }}
               />
-              <Button type="button" disabled={!online || retryPending} onClick={() => inputRef.current?.click()}>
-                <Upload aria-hidden="true" />
-                {file ? 'Pindai ulang struk' : 'Pindai struk'}
+              <Button type="button" variant="secondary" size="icon" disabled={!online || retryPending} aria-label="Lampirkan foto struk" title="Lampirkan foto struk" onClick={() => inputRef.current?.click()}>
+                <Paperclip aria-hidden="true" />
               </Button>
-              {file ? <p className="text-xs text-muted-foreground">Terpilih: {file.name}</p> : null}
-              {file ? <Button type="button" variant="secondary" disabled={retryPending} onClick={() => setDraft((current) => ({ ...current, items: [...current.items, makeItem()] }))}>Tambah produk manual</Button> : null}
+              <button type="button" disabled={!online || retryPending} onClick={() => inputRef.current?.click()} className="min-w-0 flex-1 text-left text-sm text-muted-foreground disabled:opacity-60">
+                {file ? `Foto dipilih: ${file.name}` : 'Kirim foto struk dari kamera atau galeri'}
+              </button>
+              <Button type="button" disabled={!online || retryPending} onClick={() => inputRef.current?.click()}>
+                {file ? 'Pilih foto lain' : 'Kirim foto'}
+              </Button>
+              {file ? <Button type="button" variant="ghost" size="sm" disabled={retryPending} onClick={() => setDraft((current) => ({ ...current, items: [...current.items, makeItem()] }))}>Tambah produk manual</Button> : null}
             </Card>
           ) : null}
 

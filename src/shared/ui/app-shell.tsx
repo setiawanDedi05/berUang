@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, PieChart, PlusCircle, BarChart3, User } from 'lucide-react';
+import { Home, PieChart, PlusCircle, BarChart3, User, MessageCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Wordmark } from './wordmark';
 
@@ -153,6 +153,17 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      {!pathname.startsWith('/transactions/receipt') ? (
+        <Link
+          href="/transactions/receipt/"
+          aria-label="Buka chat scan struk"
+          title="Chat scan struk"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 lg:bottom-6 lg:right-6"
+        >
+          <MessageCircle className="size-6" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       {/* Mobile bottom bar (< 960px / lg) */}
       <nav
