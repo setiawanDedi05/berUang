@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Mic, MicOff, Plus, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Mic, MicOff, Plus, Trash2 } from 'lucide-react';
 import { Alert, AppShell, Button, Card, DatePicker, Input, LoadingState, Select, Toast } from '@/shared';
 import { getSupabaseBrowserClient } from '@/core';
 import { RequireAuth, useAuth } from '@/features/auth';
@@ -49,7 +49,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(currentDate());
   const [items, setItems] = useState<VoiceItemDraft[]>([]);
-  const [utterance, setUtterance] = useState('');
+  const [pendingVoice, setPendingVoice] = useState<{ id: string; text: string }[]>([]);
   const [conversation, setConversation] = useState<{ role: 'assistant' | 'user'; text: string }[]>([
     { role: 'assistant', text: 'Ceritakan satu atau beberapa item. Ulangi pola “nama barang, nominal, dari budget nama budget” untuk setiap barang. Contoh: “indomie goreng sepuluh ribu dari budget makan, minyak goreng dua puluh ribu dari budget dapur”.' },
   ]);
@@ -98,12 +98,11 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
   useEffect(() => { void loadOptions(); }, [loadOptions]);
   useEffect(() => () => stopSpeech.current?.(), []);
 
-  function processUtterance(text: string, fromSpeech: boolean) {
+  function processUtterance(text: string, fromSpeech: boolean, addUserMessage = true) {
     const trimmed = text.trim();
     if (!trimmed) return;
     const result = parseSpokenItems(trimmed, budgets);
-    setConversation((messages) => [...messages, { role: 'user', text: trimmed }]);
-    setUtterance('');
+    if (addUserMessage) setConversation((messages) => [...messages, { role: 'user', text: trimmed }]);
     setSpeechError('');
     if (result.errors.length) {
       setSpeechError(result.errors.join(' '));
@@ -132,13 +131,14 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
     try {
       stopSpeech.current = await startVoice({
         onTranscript: (text) => {
+          setConversation((messages) => [...messages, { role: 'user', text: text.trim() }]);
           if (!periodReady || !budgets.length) {
-            setUtterance(text);
-            setSpeechStatus('Ucapan dikenali. Teksnya disimpan di kolom agar bisa diproses setelah periode dan budget tersedia.');
-            setSpeechError('Periode aktif atau budget belum tersedia. Atur periode dan budget terlebih dahulu; ucapan tidak akan hilang.');
+            setPendingVoice((messages) => [...messages, { id: crypto.randomUUID(), text }]);
+            setConversation((messages) => [...messages, { role: 'assistant', text: 'Pesan suara tetap terlihat di percakapan. Atur periode aktif dan budget, lalu proses pesan ini.' }]);
+            setSpeechStatus('Ucapan dikenali dan ditampilkan di percakapan. Pesan bisa diproses setelah periode dan budget tersedia.');
             return;
           }
-          processUtterance(text, true);
+          processUtterance(text, true, false);
         },
         onStatus: setSpeechStatus,
         onError: setSpeechError,
@@ -199,42 +199,39 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
             <div><p className="text-sm text-muted-foreground">Chat pencatatan transaksi</p><h2 className="text-xl font-semibold">Catat beberapa item</h2></div>
           </div>
 
-          <Card aria-label="Percakapan pencatatan transaksi" className="flex flex-col gap-3">
+          <Card aria-label="Percakapan pencatatan transaksi" className="flex min-h-48 flex-col gap-3">
             {conversation.map((message, index) => (
               <div key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'self-end rounded-tr-sm border' : 'self-start rounded-tl-sm bg-muted/50'}`}>
                 {message.role === 'assistant' ? <p className="mb-1 text-xs font-semibold">Asisten pencatatan</p> : null}
                 {message.text}
               </div>
             ))}
+            {pendingVoice.map((message) => (
+              <div key={message.id} className="flex flex-col gap-2 self-start rounded-xl border bg-card p-3">
+                {periodReady && budgets.length ? (
+                  <Button type="button" size="sm" disabled={retryPending} onClick={() => {
+                    setPendingVoice((current) => current.filter((candidate) => candidate.id !== message.id));
+                    processUtterance(message.text, false, false);
+                  }}>Proses pesan suara</Button>
+                ) : <p className="text-xs text-muted-foreground">Menunggu periode aktif dan budget agar pesan bisa dipetakan.</p>}
+              </div>
+            ))}
             {speechStatus ? <p className="text-xs text-muted-foreground" aria-live="polite">{speechStatus}</p> : null}
+            <div className="mt-2 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center">
+              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving} onClick={() => void recordVoice()}>
+                {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+                {listening ? 'Akhiri pesan suara' : 'Rekam pesan suara'}
+              </Button>
+              {listening ? <span className="inline-flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite"><span className="size-2 animate-pulse rounded-full bg-destructive" /> Merekam pesan suara...</span> : null}
+              <p className="text-xs text-muted-foreground">Ucapkan nama barang, nominal, lalu budget untuk setiap barang. Suara diproses di perangkat; audio tidak disimpan.</p>
+            </div>
+            {speechError ? <Alert title="Ucapan belum diproses">{speechError}</Alert> : null}
           </Card>
 
           {!online ? <Alert title="Perlu koneksi internet">Item belum menjadi transaksi. Sambungkan internet sebelum menyimpan.</Alert> : null}
           {loading ? <LoadingState label="Memuat rekening dan budget..." /> : null}
           {!loading && active && !periodReady ? <Alert title="Periode belum siap">Atur periode aktif sebelum mencatat transaksi.</Alert> : null}
           {!loading && periodReady && !budgets.length ? <Alert title="Budget belum tersedia">Buat budget dahulu. Setiap item wajib menyebut satu budget.</Alert> : null}
-
-          <Card className="flex flex-col gap-3">
-            <label htmlFor="voice-utterance" className="text-sm font-semibold">Ucapan untuk item</label>
-            <textarea
-              id="voice-utterance"
-              value={utterance}
-              disabled={retryPending}
-              onChange={(event) => setUtterance(event.target.value)}
-              placeholder="indomie goreng sepuluh ribu dari budget makan, minyak goreng dua puluh ribu dari budget dapur"
-              rows={3}
-              className="field-control min-h-20 resize-y"
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant={listening ? 'destructive' : 'primary'} aria-pressed={listening} disabled={retryPending || loading || saving} onClick={() => void recordVoice()}>
-                {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-                {listening ? 'Berhenti merekam' : 'Ucapkan item'}
-              </Button>
-              {utterance.trim() ? <Button type="button" disabled={retryPending || !budgets.length} onClick={() => processUtterance(utterance, false)}><Send aria-hidden="true" /> Tambahkan item</Button> : null}
-            </div>
-            <p className="text-xs text-muted-foreground">Suara diproses di perangkat. Jika suara lokal tidak didukung peramban, ketik pola yang sama di kolom ini.</p>
-            {speechError ? <Alert title="Ucapan belum diproses">{speechError}</Alert> : null}
-          </Card>
 
           {items.length ? (
             <section className="flex flex-col gap-3" aria-labelledby="voice-items-title">
