@@ -301,7 +301,7 @@ export function VoiceTransactionChatView({ startVoice }: { startVoice: StartLoca
             </section>
           ) : null}
 
-          {saved ? <Card role="status" className="flex flex-col gap-2"><div className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5" aria-hidden="true" /> Transaksi tersimpan</div><Link className="text-sm font-medium underline underline-offset-4" href="/transactions/">Lihat transaksi</Link></Card> : null}
+          {saved ? <Card role="status"><div className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5" aria-hidden="true" /> Transaksi tersimpan</div></Card> : null}
           {error ? <Toast message={error} /> : null}
         </main>
       </AppShell>
